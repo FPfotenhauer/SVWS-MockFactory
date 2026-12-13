@@ -341,7 +341,8 @@ def build_payload(
 
 def patch_schueler_company(config):
     print('\nLade Schüler aus Cache...')
-    schueler_list = load_cache()
+    # Abgänger früherer Jahre bekommen keinen aktuellen Betrieb
+    schueler_list = [s for s in load_cache() if not s.get('abgaenger')]
     if not schueler_list:
         print('⚠️  Keine Schüler im Cache gefunden.')
         return 0, 0, 0

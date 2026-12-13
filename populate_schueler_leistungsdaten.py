@@ -9,6 +9,9 @@ Steps:
      - Klassenleitung (aus GET /klassen/{id}) erhält mindestens 2 Fächer
      - Restliche Fächer verteilt auf zufällige Lehrer
   4. Pro Schüler: lernabschnittID ermitteln → Leistungsdaten anlegen
+
+Mit "zeitraum" (Klassen aus .klassen_historie_cache.json) bekommt jeder Schüler zusätzlich
+die früheren Lernabschnitte an der Schule samt Noten, zurück bis zu seiner Aufnahme.
 """
 
 import json
@@ -23,6 +26,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, lernabschnitt_felder
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -41,10 +45,12 @@ RAND = random.Random()
 # Notenverteilung: glockenförmig um 3
 _NOTEN = ['1', '1-', '2+', '2', '2-', '3+', '3', '3-', '4+', '4', '4-', '5+', '5', '6']
 _NOTEN_WEIGHTS = [1, 2, 3, 5, 5, 6, 8, 6, 5, 5, 3, 2, 2, 1]
+# Jahr vor einer Wiederholung: deutlich mehr 5 und 6
+_NOTEN_WEIGHTS_SCHWACH = [0, 0, 1, 1, 1, 2, 4, 4, 6, 8, 8, 8, 10, 4]
 
 
-def _random_note() -> str:
-    return RAND.choices(_NOTEN, weights=_NOTEN_WEIGHTS, k=1)[0]
+def _random_note(schwach: bool = False) -> str:
+    return RAND.choices(_NOTEN, weights=_NOTEN_WEIGHTS_SCHWACH if schwach else _NOTEN_WEIGHTS, k=1)[0]
 
 
 # ---------------------------------------------------------------------------
@@ -83,7 +89,7 @@ def _request(
     session: requests.Session,
     method: str,
     url: str,
-    payload: Optional[dict] = None,
+    payload=None,
     success_codes: Tuple[int, ...] = (200, 201),
     retries: int = POST_RETRIES,
 ) -> Tuple[Optional[requests.Response], Optional[str]]:
@@ -257,12 +263,14 @@ def _build_klassen_fach_lehrer(
     stundentafel_jahrgaenge: Dict[str, List[dict]],
     faecher_db: Dict[str, int],
     alle_lehrer_ids: List[int],
+    lehrer_seed: str,
 ) -> Dict[int, Dict[str, Tuple[int, int]]]:
     """
     Baut pro Klasse eine Zuordnung: fach_schluessel → (fach_id, lehrer_id)
 
     - Klassenleitung erhält die ersten 2 Fächer
     - Übrige Fächer werden zufällig auf alle verfügbaren Lehrer verteilt
+    - Gleicher lehrer_seed und gleiches Klassenkürzel ergeben dieselbe Verteilung
     """
     klassen_fach_lehrer: Dict[int, Dict[str, Tuple[int, int]]] = {}
 
@@ -299,7 +307,7 @@ def _build_klassen_fach_lehrer(
 
         # Lehrer-Pool aufbauen
         lehrer_pool = list(alle_lehrer_ids)
-        RAND.shuffle(lehrer_pool)
+        random.Random(f"{lehrer_seed}/{klasse_entry.get('kuerzel')}").shuffle(lehrer_pool)
 
         # Klassenleiter bestimmen (ersten nehmen, falls vorhanden)
         klassenleiter_id = klassen_leiter_ids[0] if klassen_leiter_ids else (lehrer_pool[0] if lehrer_pool else None)
@@ -320,12 +328,6 @@ def _build_klassen_fach_lehrer(
             zuordnung[schluessel] = (fach_id, lehrer_id, wochenstunden)
 
         klassen_fach_lehrer[klasse_id] = zuordnung
-        leiter_kuerzel = f"Lehrer-ID {klassenleiter_id}" if klassenleiter_id else "kein Klassenleiter"
-        print(
-            f"  Klasse {klasse_entry.get('kuerzel')} (Jg {jahrgang_kuerzel}): "
-            f"{len(zuordnung)} Fächer, {leiter_kuerzel} → "
-            f"{', '.join(f['schluessel'] for f in gueltige_faecher[:2])} (Klassenleitung)"
-        )
 
     return klassen_fach_lehrer
 
@@ -334,27 +336,84 @@ def _build_klassen_fach_lehrer(
 # Lernabschnitt
 # ---------------------------------------------------------------------------
 
-def _fetch_lernabschnitt_id(
+def _create_lernabschnitt(
     base_url: str,
     session: requests.Session,
     schueler_id: int,
-    id_schuljahresabschnitt: int,
-) -> Optional[int]:
-    resp, _ = _request(
-        session, 'GET',
-        f'{base_url}/schueler/{schueler_id}/lernabschnitte',
-        success_codes=(200,),
-    )
+    abschnitt: dict,
+    klasse: dict,
+) -> Tuple[Optional[int], str]:
+    """Legt einen Lernabschnitt an. Gibt (id, '') oder (None, Fehlermeldung) zurück."""
+    jahr = abschnitt['schuljahr']
+    if abschnitt['abschnitt'] == 1:
+        anfang, ende = f'{jahr}-08-01', f'{jahr + 1}-01-31'
+    else:
+        anfang, ende = f'{jahr + 1}-02-01', f'{jahr + 1}-07-31'
+    payload = {
+        'schuelerID': schueler_id,
+        'schuljahresabschnitt': abschnitt['id'],
+        'jahrgangID': klasse['idJahrgang'],
+        'klassenID': klasse['id'],
+        'datumAnfang': anfang,
+        'datumEnde': ende,
+        'datumZeugnis': ende,
+        'istGewertet': True,
+        'istWiederholung': abschnitt.get('istWiederholung', False),
+    }
+    if abschnitt.get('allgemeinbildend'):
+        payload.update(lernabschnitt_felder(jahr))
+    # Ohne Wiederholung, damit kein Lernabschnitt doppelt entsteht
+    resp, err = _request(session, 'POST', f'{base_url}/schueler/lernabschnittsdaten',
+                         payload=payload, retries=1)
+    if resp is not None and resp.status_code in (200, 201):
+        return resp.json()['id'], ''
     if resp is None:
-        return None
-    try:
-        abschnitte = resp.json()
-    except Exception:
-        return None
-    for eintrag in abschnitte:
-        if eintrag.get('schuljahresabschnitt') == id_schuljahresabschnitt:
-            return eintrag.get('id')
-    return None
+        return None, err or 'unbekannt'
+    return None, f'HTTP {resp.status_code} {resp.text[:120]}'
+
+
+def _hat_leistungsdaten(base_url: str, session: requests.Session, lernabschnitt_id: int) -> bool:
+    resp, _ = _request(session, 'GET', f'{base_url}/schueler/lernabschnittsdaten/{lernabschnitt_id}',
+                       success_codes=(200,))
+    return resp is not None and resp.status_code == 200 and bool(resp.json().get('leistungsdaten'))
+
+
+def _laufbahn(history: List[dict], schueler: dict, id_aktuell: int) -> List[Tuple[dict, dict]]:
+    """
+    Die Lernabschnitte des Schülers als [(abschnitt, klasse)], ältester zuerst. Der letzte ist
+    der eigene Abschnitt (aktuell, bei Abgängern der letzte an der Schule). Davor wird die
+    Klasse rückwärts verfolgt, bis zum Schuljahr der Aufnahme.
+    """
+    index = next((i for i, a in enumerate(history) if a['id'] == schueler.get('idSchuljahresabschnitt')), None)
+    if index is None:
+        return [({'id': id_aktuell}, {'id': schueler.get('idKlasse')})]
+    history = history[:index + 1]
+    klasse = next((k for k in history[-1]['klassen'] if k['id'] == schueler.get('idKlasse')), None)
+    if klasse is None:
+        return [(history[-1], {'id': schueler.get('idKlasse')})]
+
+    result = [(history[-1], klasse)]
+    aufnahme = str(schueler.get('aufnahmedatum') or '')[:4]
+    # Neuaufnahmen (Status 0) waren vorher nicht an der Schule
+    if schueler.get('statusOverride') == 0 or not aufnahme.isdigit():
+        return result
+
+    for abschnitt, danach in zip(reversed(history[:-1]), reversed(history[1:])):
+        if abschnitt['schuljahr'] < int(aufnahme):
+            break
+        # Bei einer Wiederholung war der Schüler im Jahr davor in derselben Klassenstufe
+        aufgestiegen = (abschnitt['schuljahr'] != danach['schuljahr']
+                        and danach['schuljahr'] != schueler.get('wiederholtSchuljahr'))
+        kandidaten = [
+            k for k in abschnitt['klassen']
+            if (k['folge'] if aufgestiegen else k['kuerzel']) == klasse['kuerzel']
+        ]
+        if not kandidaten:
+            break
+        # Mehrere Vorgänger (10a, 10b -> EF): zufällig, aber je Schüler immer gleich
+        klasse = random.Random(f"{schueler['id']}/{abschnitt['schuljahr']}").choice(kandidaten)
+        result.append((abschnitt, klasse))
+    return result[::-1]
 
 
 # ---------------------------------------------------------------------------
@@ -375,7 +434,8 @@ def _load_cache(filename: str) -> List[dict]:
 
 def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
     """
-    Legt Leistungsdaten für alle Schüler aus .schueler_cache.json an.
+    Legt Leistungsdaten für alle Schüler aus .schueler_cache.json an, mit "zeitraum"
+    auch die früheren Lernabschnitte. Vorhandene Leistungsdaten bleiben unverändert.
     Fächerzuordnung erfolgt laut Stundentafeln.json für die Schulform der Schule.
 
     Returns:
@@ -440,14 +500,27 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             # Jahrgangsmapping laden
             jahrgang_map = _fetch_jahrgaenge(base_url, s)
 
+            # Frühere Abschnitte gibt es nur, wenn die Historie zum aktuellen Abschnitt passt
+            history = _load_cache('.klassen_historie_cache.json')
+            if history and history[-1]['id'] != id_schuljahresabschnitt:
+                print('  ⚠️  .klassen_historie_cache.json passt nicht zum aktuellen Abschnitt → ohne Historie')
+                history = []
+
             # Klassen-Fach-Lehrer-Zuordnung aufbauen
             print('\nBaue Fach→Lehrer-Zuordnung pro Klasse auf...')
-            klassen_fach_lehrer = _build_klassen_fach_lehrer(
-                base_url, s,
-                klassen_cache, jahrgang_map,
-                st_schulform.get('jahrgaenge', {}),
-                faecher_db, alle_lehrer_ids,
-            )
+            seed = str(RAND.random())
+            aktuell = history[-1]['schuljahr'] if history else None
+            abschnitte = history[:-1] + [{'schuljahr': aktuell, 'klassen': klassen_cache}]
+            klassen_fach_lehrer = {}
+            for abschnitt in abschnitte:
+                klassen_fach_lehrer.update(_build_klassen_fach_lehrer(
+                    base_url, s,
+                    abschnitt['klassen'], jahrgang_map,
+                    st_schulform.get('jahrgaenge', {}),
+                    faecher_db, alle_lehrer_ids,
+                    f"{seed}/{abschnitt['schuljahr']}",
+                ))
+            print(f'  {len(klassen_fach_lehrer)} Klassen in {len(abschnitte)} Abschnitt(en)')
 
     except requests.exceptions.RequestException as exc:
         print(f'❌ Server nicht erreichbar: {exc}')
@@ -484,66 +557,96 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             lines.append(f'{label}: ⚠️  Ungültige ID im Cache')
             return 0, 0, 1, lines
 
-        # Klassen-Zuordnung bestimmen
-        fach_zuordnung = klassen_fach_lehrer.get(klasse_id, {})
-        if not fach_zuordnung:
-            lines.append(f'{label}: ↷ Keine Fachzuordnung für Klasse {klasse_id}')
-            return 0, 1, 0, lines
-
         session = _get_thread_session(auth)
 
-        # Lernabschnitt-ID ermitteln
-        lernabschnitt_id = _fetch_lernabschnitt_id(
-            base_url, session, schueler_id, id_schuljahresabschnitt
-        )
-        if lernabschnitt_id is None:
-            lines.append(f'{label}: ↷ Kein Lernabschnitt für Abschnitt {id_schuljahresabschnitt}')
-            return 0, 1, 0, lines
+        resp, _ = _request(session, 'GET', f'{base_url}/schueler/{schueler_id}/lernabschnitte',
+                           success_codes=(200,))
+        if resp is None or resp.status_code != 200:
+            lines.append(f'{label}: ✗ Lernabschnitte konnten nicht geladen werden')
+            return 0, 0, 1, lines
+        vorhanden = {e.get('schuljahresabschnitt'): e.get('id') for e in resp.json()}
 
         student_created = 0
         student_skipped = 0
         student_failed = 0
+        neue_abschnitte = 0
 
-        for schluessel, (fach_id, lehrer_id, wochenstunden) in fach_zuordnung.items():
-            fehlstunden_gesamt = RAND.randint(0, 10)
-            fehlstunden_un = RAND.randint(0, min(3, fehlstunden_gesamt))
+        ziele = _laufbahn(history, schueler, id_schuljahresabschnitt)
+        eigener_abschnitt = ziele[-1][0]['id']
+        wiederholt = schueler.get('wiederholtSchuljahr')
 
-            payload = {
-                'lernabschnittID': lernabschnitt_id,
-                'fachID': fach_id,
-                'lehrerID': lehrer_id,
-                'wochenstunden': wochenstunden,
-                'aufZeugnis': True,
-                'note': _random_note(),
-                'istGemahnt': False,
-                'istEpochal': False,
-                'fehlstundenGesamt': fehlstunden_gesamt,
-                'fehlstundenUnentschuldigt': fehlstunden_un,
-            }
+        for abschnitt, klasse in ziele:
+            ist_wiederholung = bool(wiederholt) and abschnitt.get('schuljahr') == wiederholt
+            schwach = bool(wiederholt) and abschnitt.get('schuljahr') == wiederholt - 1
+            fach_zuordnung = klassen_fach_lehrer.get(klasse['id'], {})
+            lernabschnitt_id = vorhanden.get(abschnitt['id'])
+
+            if lernabschnitt_id is None:
+                if abschnitt['id'] == eigener_abschnitt:
+                    lines.append(f"{label}: ↷ Kein Lernabschnitt für Abschnitt {abschnitt['id']}")
+                    student_skipped += 1
+                    continue
+                lernabschnitt_id, fehler = _create_lernabschnitt(
+                    base_url, session, schueler_id,
+                    {**abschnitt, 'istWiederholung': ist_wiederholung,
+                     'allgemeinbildend': schulform not in OHNE_ALLGEMEINBILDENDE_FORM}, klasse)
+                if lernabschnitt_id is None:
+                    student_failed += 1
+                    lines.append(f"{label} - {abschnitt['schuljahr']}/{abschnitt['abschnitt']}: ✗ {fehler}")
+                    continue
+                neue_abschnitte += 1
+                vorhanden_vorher = False
+            else:
+                vorhanden_vorher = True
+                if ist_wiederholung:
+                    resp, _ = _request(session, 'PATCH', f'{base_url}/schueler/lernabschnittsdaten/{lernabschnitt_id}',
+                                       payload={'istWiederholung': True}, success_codes=(200, 204))
+                    if resp is None or resp.status_code not in (200, 204):
+                        student_failed += 1
+                        lines.append(f'{label}: ✗ Wiederholung konnte nicht gesetzt werden')
+
+            if vorhanden_vorher and fach_zuordnung and _hat_leistungsdaten(base_url, session, lernabschnitt_id):
+                student_skipped += len(fach_zuordnung)
+                continue
+
+            if not fach_zuordnung:
+                if abschnitt['id'] == eigener_abschnitt:
+                    lines.append(f'{label}: ↷ Keine Fachzuordnung für Klasse {klasse_id}')
+                    student_skipped += 1
+                continue
+
+            payload = []
+            for fach_id, lehrer_id, wochenstunden in fach_zuordnung.values():
+                fehlstunden_gesamt = RAND.randint(0, 10)
+                payload.append({
+                    'lernabschnittID': lernabschnitt_id,
+                    'fachID': fach_id,
+                    'lehrerID': lehrer_id,
+                    'wochenstunden': wochenstunden,
+                    'aufZeugnis': True,
+                    'note': _random_note(schwach),
+                    'istGemahnt': False,
+                    'istEpochal': False,
+                    'fehlstundenGesamt': fehlstunden_gesamt,
+                    'fehlstundenUnentschuldigt': RAND.randint(0, min(3, fehlstunden_gesamt)),
+                })
 
             resp, err = _request(
                 session, 'POST',
-                f'{base_url}/schueler/leistungsdaten/create',
+                f'{base_url}/schueler/leistungsdaten/create/multiple',
                 payload=payload,
-                success_codes=(200, 201, 409),
-                retries=POST_RETRIES,
             )
-
-            if resp is None:
-                student_failed += 1
-                lines.append(f'{label} - {schluessel}: ✗ Fehler: {err or "unbekannt"}')
-            elif resp.status_code == 409:
-                student_skipped += 1
-            elif resp.status_code in (200, 201):
-                student_created += 1
+            if resp is not None and resp.status_code in (200, 201):
+                student_created += len(payload)
             else:
-                student_failed += 1
-                detail = resp.text[:120].replace('\n', ' ')
-                lines.append(f'{label} - {schluessel}: ✗ HTTP {resp.status_code} {detail}')
+                student_failed += len(payload)
+                detail = (resp.text[:120].replace('\n', ' ') if resp is not None else err) or 'unbekannt'
+                lines.append(f'{label}: ✗ Leistungsdaten: {detail}')
 
         if student_failed == 0:
             lines.append(
-                f'{label}: ✓ {student_created} erstellt, {student_skipped} übersprungen'
+                f'{label}: ✓ {student_created} erstellt, {student_skipped} übersprungen, '
+                f'{neue_abschnitte} frühere Lernabschnitte'
             )
 
         return student_created, student_skipped, student_failed, lines

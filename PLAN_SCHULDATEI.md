@@ -97,8 +97,8 @@ Bezugsjahr aus `zeitraum` statt aus dem heutigen Datum: Alter und Aufnahmedaten 
 
 1. `zeitraum`, Abschnitte anlegen, umschalten, Bezugsjahr. **Umgesetzt** (`zeitraum.py`).
 2. Klassen je Abschnitt. **Umgesetzt** (`populate_classes.py`).
-3. Lernabschnitte und Noten der Vergangenheit.
-4. Abgänger, Wiederholungen, Zuzüge.
+3. Lernabschnitte und Noten der Vergangenheit. **Umgesetzt** (`populate_schueler_leistungsdaten.py`). EF/Q1/Q2 ohne Noten, das gehört zu Block D.
+4. Abgänger, Wiederholungen, Zuzüge. **Umgesetzt** (`populate_abgaenger.py`, `populate_schueler.py`).
 
 ## Phase 3: Bessere Demo-Daten mit neuen Endpunkten
 

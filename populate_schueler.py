@@ -20,12 +20,16 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
-from zeitraum import bezugsdatum
+from zeitraum import bezugsdatum, lies_zeitraum
+from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 RAND = random.Random()
+
+ANTEIL_WIEDERHOLER = 0.03
+ANTEIL_ZUZUEGE = 0.05
 
 
 def load_json(path: Path) -> list:
@@ -493,6 +497,28 @@ def extract_class_yeargroup_id(klasse: dict) -> Optional[int]:
     return None
 
 
+def vary_laufbahn(level: int, start_level: int, schuljahr: int, erstes_jahr: int) -> Tuple[int, Optional[int], bool]:
+    """
+    Wenige Abweichungen vom Normalverlauf.
+
+    Returns:
+        (Aufnahmejahr, Schuljahr der Wiederholung oder None, Zuzug)
+    """
+    jahre_hier = level - start_level
+    aufnahmejahr = schuljahr - jahre_hier
+    wurf = RAND.random()
+    if wurf < ANTEIL_WIEDERHOLER:
+        # Das wiederholte Jahr und der erste Durchgang müssen an dieser Schule und in der Historie liegen
+        jahre = range(max(erstes_jahr + 1, aufnahmejahr), schuljahr + 1)
+        if jahre:
+            return aufnahmejahr - 1, RAND.choice(jahre), False
+    elif wurf < ANTEIL_WIEDERHOLER + ANTEIL_ZUZUEGE:
+        jahre = range(max(erstes_jahr, aufnahmejahr) + 1, schuljahr + 1)
+        if jahre:
+            return RAND.choice(jahre), None, True
+    return aufnahmejahr, None, False
+
+
 def pick_first_names(geschlecht: int, vornamen_m: List[str], vornamen_w: List[str]) -> Tuple[str, str]:
     if geschlecht == 3:
         first = RAND.choice(vornamen_m)
@@ -658,8 +684,18 @@ def populate_schueler(
             
             print(f"ℹ️  Oberstufe-Klassen (EF/Q1/Q2) je {multiplier}x dupliziert für größere Jahrgänge\n")
 
+    base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}"
+    session = requests.Session()
+    session.auth = HTTPBasicAuth(db['username'], db['password'])
+    session.verify = False
+
     today = bezugsdatum(config)
     aufnahme_ref_date = current_schoolyear_start(today)
+    zeitraum = lies_zeitraum(config)
+    # Wiederholer und Zuzüge gibt es nur, wenn frühere Schuljahre erzeugt werden
+    erstes_jahr = None
+    if zeitraum is not None and zeitraum.jahre_zurueck and not target_jahrgang:
+        erstes_jahr = zeitraum.start[0]
     divers_code = db.get('schuelerDiversGeschlechtCode', 5)
     if not isinstance(divers_code, int):
         divers_code = 5
@@ -792,6 +828,16 @@ def populate_schueler(
             today=today,
         )
 
+        wiederholt = None
+        zuzug = False
+        level = yeargroup_level(jahrgang_kuerzel)
+        if erstes_jahr is not None and not is_extra_student and level is not None and schulform not in ('BK', 'SB'):
+            jahr, wiederholt, zuzug = vary_laufbahn(
+                level, start_yeargroup_level_for_form(schulform), aufnahme_ref_date.year, erstes_jahr)
+            anmeldedatum, aufnahmedatum = date(jahr, 2, 1).isoformat(), date(jahr, 8, 1).isoformat()
+            if wiederholt:
+                geburtsdatum = (date.fromisoformat(geburtsdatum) - timedelta(days=365)).isoformat()
+
         vorname, alle_vornamen = pick_first_names(requested_geschlecht, vornamen_m, vornamen_w)
         nachname = RAND.choice(nachnamen)
         id_religion = weighted_pick_religion_id(religion_buckets)
@@ -869,6 +915,12 @@ def populate_schueler(
                     response_data = resp.json()
                     schueler_id = response_data.get('id')
                     if schueler_id:
+                        if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
+                            fehler = ergaenze_lernabschnitt(
+                                session, base_url, schueler_id, aufnahme_ref_date.year)
+                            if fehler:
+                                failed += 1
+                                print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")
                         cache_data.append(
                             {
                                 'id': schueler_id,
@@ -889,6 +941,8 @@ def populate_schueler(
                                 'statusOverride': (
                                     status_value if status is not None else status_override
                                 ),
+                                'wiederholtSchuljahr': wiederholt,
+                                'zuzug': zuzug,
                             }
                         )
                 except Exception:

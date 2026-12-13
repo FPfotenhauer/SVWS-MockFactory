@@ -477,6 +477,9 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
                 grundschule_id = RAND.choice(grundschulen_ids)
                 vorige_entlassdatum = resolve_vorige_entlassdatum(schueler.get('aufnahmedatum'), stichtag)
                 sek1_wechsel = resolve_year_from_aufnahmedatum(schueler.get('aufnahmedatum'), stichtag)
+                if schueler.get('zuzug') and extract_year_prefix(geburtsdatum) is not None:
+                    # Zugezogene sind nicht erst mit der Aufnahme hier in die Sek I gewechselt
+                    sek1_wechsel = extract_year_prefix(geburtsdatum) + 10
                 grundschule_einschulungsjahr = resolve_grundschule_einschulungsjahr(
                     geburtsdatum,
                     stichtag,

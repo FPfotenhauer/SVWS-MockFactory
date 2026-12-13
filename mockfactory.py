@@ -38,6 +38,7 @@ from patch_schueler_misc import patch_schueler_misc
 from patch_schueler_parents import patch_schuler_parents
 from patch_schueler__company import patch_schueler_company
 from populate_schueler_leistungsdaten import populate_schueler_leistungsdaten
+from populate_abgaenger import populate_abgaenger
 
 
 def main():
@@ -151,6 +152,11 @@ def main():
         help='Populate K_Schueler (students) with synthetic data by school form and grade'
     )
     parser.add_argument(
+        '--populate-abgaenger',
+        action='store_true',
+        help='(mit "zeitraum") Abgänger früherer Schuljahre anlegen, nach --populate-schueler'
+    )
+    parser.add_argument(
         '--patch-schueler-stammdaten',
         action='store_true',
         help='Patch existing Schueler records with additional Stammdaten'
@@ -188,7 +194,7 @@ def main():
     parser.add_argument(
         '--populate-schueler-leistungsdaten',
         action='store_true',
-        help='Create Leistungsdaten (Fächer) for each Schueler in current Lernabschnitt'
+        help='Create Leistungsdaten (Fächer) for each Schueler, with "zeitraum" also earlier Lernabschnitte'
     )
     parser.add_argument(
         '--full-setup',
@@ -346,6 +352,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.patch_schueler_parents:
         created, skipped, failed = patch_schuler_parents(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_abgaenger:
+        created, failed = populate_abgaenger(config)
         return 0 if failed == 0 else 1
     elif args.patch_schueler_company:
         created, skipped, failed = patch_schueler_company(config)
@@ -519,6 +528,12 @@ def main():
             print(f"Warning: {failed} students failed to create")
         else:
             print(f"✓ Created {created} Schueler entries")
+
+        created, failed = populate_abgaenger(config)
+        if failed > 0:
+            print(f"Warning: {failed} Abgänger failed to create")
+        elif created:
+            print(f"✓ Created {created} Abgänger")
 
         # Step 19: Patch Schueler Stammdaten
         print("\n[19/26] Patching Schueler Stammdaten...")

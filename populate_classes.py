@@ -19,6 +19,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import lies_zeitraum
+from klassendaten import id_klassenart, id_organisationsform
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -166,16 +167,16 @@ def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl
     return plan
 
 
-def class_payload(schulform: str, spec: dict, id_abschnitt: int, id_vorgaenger: Optional[int]) -> dict:
+def class_payload(schulform: str, spec: dict, section: dict, id_vorgaenger: Optional[int]) -> dict:
     payload = {
-        'idSchuljahresabschnitt': id_abschnitt,
+        'idSchuljahresabschnitt': section['id'],
         'kuerzel': spec['kuerzel'],
         'idJahrgang': spec['idJahrgang'],
         'parallelitaet': spec['parallelitaet'],
         'sortierung': spec['sortierung'],
         'beschreibung': spec['beschreibung'],
-        'idAllgemeinbildendOrganisationsform': 3001001,  # Standard value
-        'idKlassenart': 7002,  # Standard Klassenart
+        'idAllgemeinbildendOrganisationsform': id_organisationsform(section['schuljahr']),
+        'idKlassenart': id_klassenart(section['schuljahr']),
     }
     # For certain Schulformen the API may reject a fixed idSchulgliederung,
     # omitting the field lets the server pick a valid default.
@@ -310,7 +311,7 @@ def populate_classes(config) -> Tuple[int, int]:
             id_vorgaenger = candidates[0] if len(candidates) == 1 else None
             label = f"{name} {spec['kuerzel']}"
             resp = send('POST', f'{base_url}/create',
-                        class_payload(schulform, spec, section['id'], id_vorgaenger), label)
+                        class_payload(schulform, spec, section, id_vorgaenger), label)
             if resp is None:
                 failed += 1
                 continue

@@ -143,7 +143,7 @@ Beachte:
 - Angelegte Abschnitte lassen sich nicht wieder löschen. Liegt das Ziel vor dem aktuellen Jahr, bleiben die späteren Abschnitte leer stehen.
 - Den Block vor der Initialisierung setzen und für die weiteren Befüllungsschritte unverändert lassen.
 - `--populate-classes` legt die Klassen in allen Abschnitten vom Beginn der Historie bis zum Ziel an (siehe [Klassen erstellen](#klassen-erstellen-dynamisch)).
-- Schüler, Laufbahnen und Noten entstehen bisher nur im Zielabschnitt.
+- `--populate-schueler-leistungsdaten` ergänzt die früheren Lernabschnitte der Schüler samt Noten (siehe [Laufbahnen und Noten](#laufbahnen-und-noten)).
 
 Ohne `zeitraum` bleibt die Datenbank im Abschnitt des Init, und es gilt das heutige Datum.
 
@@ -451,6 +451,7 @@ Das Programm generiert Klassen dynamisch:
 - Gehen mehrere Klassen in eine Oberstufenklasse über (10a, 10b → EF), hat diese keine Vorgängerklasse und bekommt neue Klassenleitungen
 
 **Spezielle API-Anforderungen**:
+- Organisationsform (Halbtag) und Klassenart (Regelklasse) werden bei Klassen und Lernabschnitten gesetzt, mit der im jeweiligen Schuljahr gültigen Katalog-ID (`klassendaten.py`)
 - Schulformen H/SK/R/SR/S: `idSchulgliederung` wird weggelassen (API-Validierung)
 - Schulformen BK/SB: Benötigen `idBerufsbildendOrganisationsform` und `idFachklasse` (derzeit übersprungen)
 
@@ -505,6 +506,36 @@ python mockfactory.py --populate-schueler --jahrgang 10 --status 2 --count 100
 Die Parameter funktionieren auch beim direkten Aufruf von `python populate_schueler.py`
 (z. B. `python populate_schueler.py --jahrgang EF --status 2 --count 30 --append`).
 Beim `--full-setup` werden sie nicht verwendet (dort gilt `anzahlschueler` aus `config.json`).
+
+### Laufbahnen und Noten
+
+```bash
+python mockfactory.py --populate-schueler-leistungsdaten
+```
+
+Legt für jeden Schüler Leistungsdaten nach `katalogdaten/Stundentafeln.json` an. Vorhandene Leistungsdaten bleiben unverändert, ein zweiter Lauf legt nichts doppelt an.
+
+Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte an der Schule:
+- zurück bis zum Schuljahr der Aufnahme, höchstens bis zum Beginn der Historie
+- Jahrgang und Klasse folgen der Klassenkette (07a ← 06a ← 05a); vor der EF wird je Schüler eine der 10er-Klassen gewählt
+- die Fachlehrkräfte bleiben innerhalb eines Schuljahres gleich
+- Wiederholer haben das Schuljahr zweimal, mit `istWiederholung` im zweiten und schwachen Noten im ersten Durchgang
+- Neuaufnahmen (Status 0) haben keine früheren Lernabschnitte
+- EF, Q1 und Q2 erhalten Lernabschnitte, aber keine Noten (keine Stundentafel)
+
+Voraussetzung ist die mit `--populate-classes` erzeugte `.klassen_historie_cache.json`.
+
+### Abgänger, Wiederholungen und Zuzüge
+
+Nur mit `zeitraum` und `jahreZurueck` > 0.
+
+```bash
+python mockfactory.py --populate-abgaenger   # nach --populate-schueler, vor den Patch-Schritten
+```
+
+**Abgänger:** Je früherem Schuljahr verlässt ein Abschlussjahrgang die Schule, so groß wie ein heutiger Jahrgang im Schnitt. Sie haben den Status 8 (Abschluss), Entlassdatum, Entlassjahrgang und Abschlussart (Abitur nach Q2, Mittlerer bzw. Erweiterter Erster Schulabschluss nach Klasse 10, sonst keine). Sie kommen zusätzlich zu `anzahlschueler`, werden an `.schueler_cache.json` angehängt und von den Patch-Schritten mit versorgt (ohne Betriebszuordnung). Abgänge ohne Abschluss und Abgänge nach Klasse 10 an Schulen mit Oberstufe gibt es nicht.
+
+**Wiederholungen und Zuzüge** legt `--populate-schueler` fest: etwa 3 % der Schüler haben ein Schuljahr wiederholt, etwa 5 % sind erst später an die Schule gekommen und haben entsprechend weniger Lernabschnitte. Als vorherige Schule ist bei Zuzügen weiterhin eine Grundschule eingetragen.
 
 ### Testschulen (590000-599999)
 
