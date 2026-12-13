@@ -566,7 +566,39 @@ Im `--full-setup` enthalten, nur für GY und GE:
 - die Noten der Sek I passen zur gewählten Sprache
 - die Lehrkräfte bekommen auch die Fächer der Oberstufe, etwa Philosophie, Sozialwissenschaften oder Informatik
 
-Fachwahlen, Blockung und Kurse folgen noch.
+Blockung und Kurse stehen unter „Kursblockung der Oberstufe“.
+
+### Fachwahlen der Oberstufe
+
+```bash
+python mockfactory.py --populate-fachwahlen
+```
+
+Im `--full-setup` enthalten, nur für GY und GE. Das Weiterbildungskolleg fehlt, weil es dort noch keine Laufbahnplanung gibt.
+
+- Jeder Schüler in EF, Q1 und Q2 bekommt eine Laufbahn von EF.1 bis Q2.2 mit zwei Leistungskursen und vier Abiturfächern.
+- Zweite Fremdsprache und Religion passen zu den Schülerdaten; ohne evangelische oder katholische Konfession wird Philosophie belegt.
+- Am Ende wird ausgegeben, wie viele Laufbahnen die Belegprüfung des Servers ohne Fehler bestehen.
+- Schüler, die schon Fachwahlen haben, bleiben unverändert.
+
+Für vergangene Halbjahre nimmt der Server nur Fachwahlen an, wenn es dort einen Lernabschnitt gibt. Für die Q2 muss `zeitraum.jahreZurueck` deshalb mindestens 2 sein, bei Wiederholern 3. Sonst bleiben die ältesten Halbjahre leer und das Skript weist darauf hin.
+
+### Kursblockung der Oberstufe
+
+```bash
+python mockfactory.py --populate-blockung
+```
+
+Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung sind die Fachwahlen.
+
+- Für jeden Abiturjahrgang werden alle Halbjahre von EF.1 bis zum laufenden Halbjahr geblockt.
+- In EF.1, Q1.1 und Q2.1 legt das Skript eine Blockung an und lässt sie vom Server rechnen (Endpunkt `rechne`). Das zweite Halbjahr wird hochgeschrieben, damit Kurse und Lehrkräfte im Schuljahr gleich bleiben.
+- Es gelten die Schienen, die der Server vorgibt (EF 13, Q 11). Für jede Fachwahl gibt es einen Kurs, auch bei weniger als 10 Wahlen.
+- Die Kurse bekommen Lehrkräfte mit passendem Unterrichtsfach (Sek II), die im Abschnitt an der Schule sind. Bevorzugt werden Lehrkräfte mit wenigen Stunden, und keine Lehrkraft bekommt zwei Kurse in derselben Schiene.
+- Von den gerechneten Ergebnissen bleiben die 6 besten erhalten; das beste wird aktiviert. Dabei legt der Server Kurse und Leistungsdaten an.
+- Einige Wahlen ohne Kurs oder Kollisionen sind möglich; sie lassen sich im Client nachbessern.
+- Die Rechenzeit je Blockung ist 30 Sekunden, einstellbar mit `"oberstufe": {"blockungRechenzeit": 60}` in der `config.json`. Der Server braucht etwa doppelt so lange.
+- Halbjahre, für die es schon eine Blockung gibt, bleiben unverändert.
 
 ### Logos und Wiedervorlagen
 

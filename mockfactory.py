@@ -33,6 +33,8 @@ from populate_lehrer_qualifikation import populate_lehrer_qualifikation
 from populate_lehrer_abschnittsdaten import populate_lehrer_abschnittsdaten
 from populate_lehrer_funktionen import populate_lehrer_funktionen
 from oberstufe import populate_oberstufe
+from fachwahlen import populate_fachwahlen
+from blockung import populate_blockung
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
@@ -326,6 +328,16 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler bei der Oberstufe")
 
+    print("\n[26/26] Fachwahlen der Oberstufe...")
+    ergaenzt, failed = populate_fachwahlen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den Fachwahlen")
+
+    print("\n[26/26] Kursblockung der Oberstufe...")
+    _, failed = populate_blockung(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei der Kursblockung")
+
     print("\n[26/26] Logos und Wiedervorlagen...")
     for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
@@ -485,6 +497,16 @@ def main():
         '--populate-oberstufe',
         action='store_true',
         help='Abiturjahrgänge und neu einsetzende Fremdsprache anlegen (GY, GE)'
+    )
+    parser.add_argument(
+        '--populate-fachwahlen',
+        action='store_true',
+        help='Fachwahlen für EF, Q1 und Q2 anlegen (GY, GE)'
+    )
+    parser.add_argument(
+        '--populate-blockung',
+        action='store_true',
+        help='Kursblockung mit Kurslehrern für alle Halbjahre bis heute (GY, GE)'
     )
     parser.add_argument(
         '--populate-logos',
@@ -696,6 +718,12 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_oberstufe:
         _, failed = populate_oberstufe(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_fachwahlen:
+        _, failed = populate_fachwahlen(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_blockung:
+        _, failed = populate_blockung(config)
         return 0 if failed == 0 else 1
     elif args.populate_logos:
         _, failed = populate_logos(config)
