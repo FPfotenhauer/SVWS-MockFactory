@@ -35,6 +35,7 @@ from populate_lehrer_funktionen import populate_lehrer_funktionen
 from oberstufe import populate_oberstufe
 from fachwahlen import populate_fachwahlen
 from blockung import populate_blockung
+from noten_oberstufe import populate_noten_oberstufe
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
@@ -338,6 +339,11 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler bei der Kursblockung")
 
+    print("\n[26/26] Noten der Oberstufe...")
+    _, failed = populate_noten_oberstufe(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den Noten der Oberstufe")
+
     print("\n[26/26] Logos und Wiedervorlagen...")
     for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
@@ -507,6 +513,11 @@ def main():
         '--populate-blockung',
         action='store_true',
         help='Kursblockung mit Kurslehrern für alle Halbjahre bis heute (GY, GE)'
+    )
+    parser.add_argument(
+        '--populate-noten-oberstufe',
+        action='store_true',
+        help='Noten und Fehlstunden für die Kurse der Oberstufe (GY, GE)'
     )
     parser.add_argument(
         '--populate-logos',
@@ -724,6 +735,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_blockung:
         _, failed = populate_blockung(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_noten_oberstufe:
+        _, failed = populate_noten_oberstufe(config)
         return 0 if failed == 0 else 1
     elif args.populate_logos:
         _, failed = populate_logos(config)

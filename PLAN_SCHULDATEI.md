@@ -4,12 +4,11 @@ Stand: 13.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Nächste Schritte
 
-1. **Noten der Oberstufe** für vergangene Halbjahre in die Leistungsdaten, die die Blockung angelegt hat; danach Abschlussberechnung bzw. Zulassung.
-2. **Unterricht** der übrigen Jahrgänge: Klassenunterricht, Wahlpflichtkurse, Lehrerzuordnung.
-3. **Stundenplan**, wenn alle Kurse stehen.
-4. **Klausurplanung und Abitur.**
+1. **Unterricht** der übrigen Jahrgänge: Klassenunterricht, Wahlpflichtkurse, Lehrerzuordnung.
+2. **Stundenplan**, wenn alle Kurse stehen.
+3. **Klausurplanung und Abitur.** Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt.
 
-Schritt 1 und 4 betreffen nur GY und GE. Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahren.
+Schritt 3 betrifft nur GY und GE. Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahren.
 
 ## Blöcke
 
@@ -17,7 +16,7 @@ Schritt 1 und 4 betreffen nur GY und GE. Am WBK gibt es noch keine Laufbahnplanu
 |---|---|---|
 | B. Lehrkräfte | fertig: Qualifikation, Abschnittsdaten mit Stammschule, Leitung und Funktionen. Der Unterricht gehört zu Block C. | `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
 | C. Unterricht | offen: Kurse, Unterrichtsverteilung, Zeitraster, Stundenplan | `kurse/create`, `kurse/kursLehrer/create/multiple`, `unterrichtsverteilung/...` (u. a. `lerngruppen/create/from/klassen`, `stundentafeln/import`), `stundenplan/...` |
-| D. Oberstufe | Fertig: Abiturjahrgänge, Sprachfolge, `S0`, Lehrkräfte, Fachwahlen, Blockung mit Kurslehrern. Offen: Noten, Klausurplanung, Abitur | `gost/schueler/{id}/fachwahl/{idFach}`, `gost/abiturjahrgang/{abiturjahr}/belegpruefung/...`, `gost/blockungen/{id}/rechne/{zeit}`, `gost/blockungen/zwischenergebnisse/{id}/activate`, `gost/klausuren/...` |
+| D. Oberstufe | Fertig: Abiturjahrgänge, Sprachfolge, `S0`, Lehrkräfte, Fachwahlen, Blockung mit Kurslehrern, Noten. Offen: Klausurplanung, Abitur | `gost/schueler/{id}/fachwahl/{idFach}`, `gost/abiturjahrgang/{abiturjahr}/belegpruefung/...`, `gost/blockungen/{id}/rechne/{zeit}`, `gost/blockungen/zwischenergebnisse/{id}/activate`, `gost/klausuren/...` |
 | E. Schulformen | offen: BK-Klassen (heute übersprungen), Gliederungen, Ankreuzkompetenzen | `fachklassen/create`, `schule/schulgliederungen/create`, `schule/ankreuzkompetenzen/...` |
 | F. Extras | Logos und Wiedervorlagen fertig. Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt. | `schulwechsel/...`, `statistik/zusatzerhebungen/...` |
 
@@ -43,7 +42,7 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - Abgänge ohne Abschluss fehlen, auch Abgänge nach Klasse 10 an Schulen mit Oberstufe.
 - Bei Zuzügen ist als vorherige Schule eine Grundschule eingetragen.
 - Neuaufnahmen in der EF (Status 0) haben ein Aufnahmedatum von vor Jahren, aber keine früheren Lernabschnitte.
-- EF, Q1 und Q2 haben Kurse und Leistungsdaten, aber noch keine Noten (siehe Nächste Schritte, 1).
+- In der Oberstufe fehlen Quartalsnoten, Noten der zentralen Klausuren der EF und Abiturdaten früherer Jahrgänge.
 - Teilstandorte und Merkmale außer Ganztag werden aus der Schuldatei nicht übernommen.
 - Die Testschulen sind in der Schuldatei dünn gepflegt (Gliederungen nur bei 593004, 593011, 593012, 593015). Für Ganztag, Teilstandorte oder Bildungsgänge (BK) müssten die Einträge dort ergänzt werden.
 

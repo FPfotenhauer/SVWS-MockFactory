@@ -600,6 +600,19 @@ Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung sind die Fachwahl
 - Die Rechenzeit je Blockung ist 30 Sekunden, einstellbar mit `"oberstufe": {"blockungRechenzeit": 60}` in der `config.json`. Der Server braucht etwa doppelt so lange.
 - Halbjahre, für die es schon eine Blockung gibt, bleiben unverändert.
 
+### Noten der Oberstufe
+
+```bash
+python mockfactory.py --populate-noten-oberstufe
+```
+
+Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung ist die Kursblockung.
+
+- Alle Leistungsdaten in EF, Q1 und Q2 bekommen eine Note (mit Tendenz) und Fehlstunden, auch die des laufenden Halbjahrs, wie in der Sek I.
+- Die Noten eines Schülers hängen zusammen: eigenes Leistungsniveau, Stärken und Schwächen je Fach, etwas Streuung je Halbjahr. Das Jahr vor einer Wiederholung ist deutlich schwächer.
+- Wer nicht wiederholt, hat höchstens ein Defizit (unter 5 Punkten) in der EF.2 und höchstens 5 in der Qualifikationsphase, davon höchstens 2 im Leistungskurs.
+- Vorhandene Noten bleiben unverändert.
+
 ### Logos und Wiedervorlagen
 
 ```bash
