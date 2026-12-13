@@ -367,7 +367,7 @@ Die Personalabschnittsdaten entstehen für den aktuellen Abschnitt, mit `zeitrau
 
 Leitung und Funktionen:
 - Schulleitung und Stellvertretung mit Leitungspauschale; sie übernehmen keine Klassenleitung
-- Amtsbezeichnungen nach Schulform, Lehramt und Rechtsverhältnis (z.B. Rektorin, OStD, Sonderschullehrer)
+- Amtsbezeichnungen nach Schulform, Lehramt und Rechtsverhältnis (z.B. Rektorin, OStD, SoL)
 - schulinterne Funktionen je Abschnitt: Lehrerrat, Fachkonferenzvorsitze, Sicherheit, Gleichstellung; Digitalisierung, Ausbildung und SV passend zu den Anrechnungsstunden
 - ist schon eine Schulleitung eingetragen, ändert sich nichts
 
@@ -551,6 +551,18 @@ Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte a
 - EF, Q1 und Q2 erhalten Lernabschnitte, aber keine Noten (keine Stundentafel)
 
 Voraussetzung ist die mit `--populate-classes` erzeugte `.klassen_historie_cache.json`.
+
+### Logos und Wiedervorlagen
+
+```bash
+python mockfactory.py --populate-logos
+python mockfactory.py --populate-wiedervorlagen
+```
+
+Beides ist im `--full-setup` enthalten.
+
+- Logos: für jede der fünf Logoarten (SchILD-Schullogo, quadratisches Schullogo, Schulträgerlogo, DIN-5008-Briefkopf, Zeugniskopf) ein eigenes Musterlogo als SVG aus den Stammdaten; vorhandene Logos bleiben
+- Wiedervorlagen: Einträge zu Schülern und Lehrkräften für den Benutzer aus der `config.json`, teils erledigt, teils fällig; sind schon welche da, kommt nichts dazu
 
 ### Abgänger, Wiederholungen und Zuzüge
 

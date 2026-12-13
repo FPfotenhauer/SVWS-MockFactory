@@ -29,12 +29,12 @@ STELLVERTRETUNG = 2
 ANRECHNUNG_SCHULLEITUNG = '510'
 BEAMTE = {'L', 'P'}
 
-# (männlich, weiblich) für Schulleitung und Stellvertretung
+# (männlich, weiblich) für Schulleitung und Stellvertretung; der Server erlaubt 15 Zeichen
 AEMTER_LEITUNG = {
     'G': (('Rektor', 'Rektorin'), ('Konrektor', 'Konrektorin')),
     'GY': (('OStD', "OStD'"), ('StD', "StD'")),
-    'GE': (('Ltd. Gesamtschuldirektor', 'Ltd. Gesamtschuldirektorin'), ('Direktorstellvertreter', 'Direktorstellvertreterin')),
-    'S': (('Sonderschulrektor', 'Sonderschulrektorin'), ('Sonderschulkonrektor', 'Sonderschulkonrektorin')),
+    'GE': (('LGED', "LGED'"), ('Direktorstv.', "Direktorstv.'")),
+    'S': (('SoR', "SoR'"), ('SoKR', "SoKR'")),
 }
 LEITUNG_WIE = {
     'H': 'G', 'R': 'G', 'V': 'G', 'PS': 'G', 'SK': 'G', 'GM': 'G', 'BK': 'GY', 'SB': 'GY',
@@ -62,7 +62,7 @@ def amtsbezeichnung(schulform: str, lehrer: dict, rechtsverhaeltnis: str, rand: 
     if rechtsverhaeltnis not in BEAMTE:
         return lehrkraft
     if lehrer.get('lehramt') == LEHRAMT_SONDERPAEDAGOGIK:
-        return 'Sonderschullehrerin' if weiblich else 'Sonderschullehrer'
+        return "SoL'" if weiblich else 'SoL'
     if lehrer.get('lehramt') in LEHRAMT_GYMNASIAL:
         stufen = ["StR'", "OStR'", "StD'"] if weiblich else ['StR', 'OStR', 'StD']
         if rechtsverhaeltnis == 'P':

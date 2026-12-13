@@ -239,7 +239,7 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
             'istSek2': schulform in SEK2 and lehramt in LEHRAEMTER_SEK2,
         } for fach in faecher for id_fach in sorted(ids_je_asd[fach])]
         if unterricht:
-            _, err = _post(session, f'{url}/unterrichtsfaecher/multiple', unterricht)
+            _, err = _post(session, f'{url}/unterrichtsfaecher', unterricht)
             if err:
                 fehler.append(f'{name}: Unterrichtsfächer {err}')
                 faecher = []

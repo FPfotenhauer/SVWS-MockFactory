@@ -32,6 +32,8 @@ from patch_lehrer_personaldaten import patch_lehrer_personaldaten
 from populate_lehrer_qualifikation import populate_lehrer_qualifikation
 from populate_lehrer_abschnittsdaten import populate_lehrer_abschnittsdaten
 from populate_lehrer_funktionen import populate_lehrer_funktionen
+from populate_logos import populate_logos
+from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
 from populate_schueler import populate_schueler
 from patch_schueler_stammdaten import patch_schueler_stammdaten
@@ -318,6 +320,14 @@ def run_full_setup(config, warnungen=None):
     else:
         print(f"✓ Created {created} Leistungsdaten entries ({skipped} skipped)")
 
+    print("\n[26/26] Logos und Wiedervorlagen...")
+    for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
+        angelegt, failed = schritt(config)
+        if failed > 0:
+            warnung(warnungen, f"{failed} Fehler bei {bezeichnung}")
+        else:
+            print(f"✓ {angelegt} {bezeichnung} angelegt")
+
     print("\n" + "=" * 70)
     print("✓ Complete setup finished successfully!")
     print("=" * 70)
@@ -464,6 +474,16 @@ def main():
         '--populate-lehrer-funktionen',
         action='store_true',
         help='Schulleitung, schulinterne Funktionen und Amtsbezeichnungen der Lehrer setzen'
+    )
+    parser.add_argument(
+        '--populate-logos',
+        action='store_true',
+        help='Musterlogos für alle Logoarten der Schule anlegen'
+    )
+    parser.add_argument(
+        '--populate-wiedervorlagen',
+        action='store_true',
+        help='Wiedervorlagen für den Benutzer der config.json anlegen'
     )
     parser.add_argument(
         '--populate-classes',
@@ -662,6 +682,12 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_lehrer_funktionen:
         _, failed = populate_lehrer_funktionen(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_logos:
+        _, failed = populate_logos(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_wiedervorlagen:
+        _, failed = populate_wiedervorlagen(config)
         return 0 if failed == 0 else 1
     elif args.populate_classes:
         created, failed = populate_classes(config)
