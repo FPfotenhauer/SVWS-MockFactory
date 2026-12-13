@@ -305,7 +305,8 @@ def _build_klassen_fach_lehrer(
             jahrgang_kuerzel = raw_kuerzel[:2] if raw_kuerzel[:2].isdigit() else raw_kuerzel
 
         # Fächer für diesen Jahrgang laut Stundentafel
-        stunden_faecher = stundentafel_jahrgaenge.get(jahrgang_kuerzel)
+        # BK/SB: Stundentafel je Bildungsgang und Halbjahr (berufskolleg.py)
+        stunden_faecher = stundentafel_jahrgaenge.get(klasse_entry.get('stundentafel') or jahrgang_kuerzel)
         if not stunden_faecher:
             print(f"  ↷ Klasse {klasse_entry.get('kuerzel')} (Jg {jahrgang_kuerzel}): kein Stundentafel-Eintrag → übersprungen")
             klassen_fach_lehrer[klasse_id] = {}
@@ -350,7 +351,9 @@ def _build_klassen_fach_lehrer(
             if lehrer_id is not None:
                 stunden_je_lehrer[lehrer_id] = stunden_je_lehrer.get(lehrer_id, 0) + wochenstunden
 
-            zuordnung[schluessel] = (fach_id, lehrer_id, wochenstunden)
+            # Kursart und Abiturfach nur, wenn die Stundentafel sie vorgibt (BK)
+            extra = {k: fach[k] for k in ('kursart', 'abifach') if fach.get(k) is not None}
+            zuordnung[schluessel] = (fach_id, lehrer_id, wochenstunden, extra)
 
         klassen_fach_lehrer[klasse_id] = zuordnung
 
@@ -507,6 +510,12 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             # Stundentafel wählen
             stundentafeln = _load_stundentafeln()
             st_schulform = _get_stundentafel_for_schulform(stundentafeln, schulform)
+            if schulform in ('BK', 'SB'):
+                # Stundentafel je Bildungsgang, Jahrgang und Halbjahr aus der Klassenhistorie
+                from berufskolleg import stundentafel
+                st_schulform = stundentafel(_load_cache('.klassen_historie_cache.json'))
+                if not st_schulform['jahrgaenge']:
+                    print('  ℹ️  Keine Bildungsgänge in .klassen_historie_cache.json → nur Lernabschnitte')
             if st_schulform is None:
                 print(f'❌ Keine Stundentafel für Schulform "{schulform}" gefunden.')
                 return 0, 0, len(schueler_list)
@@ -524,7 +533,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             faecher_db = _ensure_faecher(base_url, s, alle_schluessel)
             print(f'  {len(faecher_db)}/{len(alle_schluessel)} Fächer verfügbar')
 
-            if not faecher_db:
+            if not faecher_db and alle_schluessel:
                 print('❌ Keine Fächer verfügbar. Abbruch.')
                 return 0, 0, len(schueler_list)
 
@@ -542,6 +551,13 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             seed = str(RAND.random())
             aktuell = history[-1]['schuljahr'] if history else None
             abschnitte = history[:-1] + [{'schuljahr': aktuell, 'klassen': klassen_cache}]
+            if schulform in ('BK', 'SB') and history:
+                # Die Klassen der Historie kennen ihren Bildungsgang, auch im aktuellen Abschnitt
+                from berufskolleg import stundentafel_schluessel
+                for abschnitt in history:
+                    for klasse in abschnitt['klassen']:
+                        klasse['stundentafel'] = stundentafel_schluessel(klasse, abschnitt)
+                abschnitte = history
             klassen_fach_lehrer = {}
             for abschnitt in abschnitte:
                 klassen_fach_lehrer.update(_build_klassen_fach_lehrer(
@@ -574,6 +590,15 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
     failed = 0
 
     print(f'\nVerarbeite {total} Schüler mit {workers} Worker(n)...')
+
+    def _felder(schuljahr: int, klasse: dict, schueler: dict) -> Optional[dict]:
+        """Organisationsform usw. für einen neuen Lernabschnitt; BK/SB aus dem Bildungsgang der Klasse."""
+        if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
+            return lernabschnitt_felder(schuljahr, profil, schueler.get('idFoerderschwerpunkt'))
+        if klasse.get('idFachklasse'):
+            from berufskolleg import lernabschnitt_felder_bk
+            return lernabschnitt_felder_bk(klasse, schueler.get('idFoerderschwerpunkt'))
+        return None
 
     def process_student(args: Tuple[int, dict]) -> Tuple[int, int, int, List[str]]:
         idx, schueler = args
@@ -627,8 +652,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                 lernabschnitt_id, fehler = _create_lernabschnitt(
                     base_url, session, schueler_id,
                     {**abschnitt, 'istWiederholung': ist_wiederholung,
-                     'felder': None if schulform in OHNE_ALLGEMEINBILDENDE_FORM else lernabschnitt_felder(
-                         abschnitt['schuljahr'], profil, schueler.get('idFoerderschwerpunkt'))}, klasse)
+                     'felder': _felder(abschnitt['schuljahr'], klasse, schueler)}, klasse)
                 if lernabschnitt_id is None:
                     student_failed += 1
                     lines.append(f"{label} - {abschnitt['schuljahr']}/{abschnitt['abschnitt']}: ✗ {fehler}")
@@ -655,7 +679,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                 continue
 
             payload = []
-            for fach_id, lehrer_id, wochenstunden in fach_zuordnung.values():
+            for fach_id, lehrer_id, wochenstunden, extra in fach_zuordnung.values():
                 fehlstunden_gesamt = RAND.randint(0, 10)
                 payload.append({
                     'lernabschnittID': lernabschnitt_id,
@@ -668,6 +692,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                     'istEpochal': False,
                     'fehlstundenGesamt': fehlstunden_gesamt,
                     'fehlstundenUnentschuldigt': RAND.randint(0, min(3, fehlstunden_gesamt)),
+                    **extra,
                 })
 
             resp, err = _request(

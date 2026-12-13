@@ -785,6 +785,18 @@ def populate_schueler(
 
     RAND.shuffle(classes)
 
+    # BK/SB: Bildungsgang je Klasse aus der Klassenhistorie (berufskolleg.py)
+    bk_info: Dict[int, dict] = {}
+    bk_folge: Optional[List[dict]] = None
+    if schulform in ('BK', 'SB'):
+        from berufskolleg import lade_klasseninfo, verteile_auf_klassen
+        bk_info = lade_klasseninfo()
+        if classes and all(c['id'] in bk_info for c in classes):
+            bk_folge = verteile_auf_klassen(classes, bk_info, total, RAND)
+        else:
+            print('ℹ️  Keine Bildungsgänge zu den Klassen in .klassen_historie_cache.json → ohne Fachklasse')
+            bk_info = {}
+
     url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}/schueler/create"
     auth = HTTPBasicAuth(db['username'], db['password'])
 
@@ -824,7 +836,7 @@ def populate_schueler(
             klasse = extra_class_sequence[extra_index]
             status_override = 0
         else:
-            klasse = classes[(idx - 1) % len(classes)]
+            klasse = bk_folge[idx - 1] if bk_folge else classes[(idx - 1) % len(classes)]
 
         id_klasse = klasse['id']
         id_jahrgang = klasse['idJahrgang']
@@ -853,6 +865,15 @@ def populate_schueler(
             if wiederholt:
                 geburtsdatum = (date.fromisoformat(geburtsdatum) - timedelta(days=365)).isoformat()
 
+        bk_klasse = bk_info.get(id_klasse)
+        bildungsgang = {'beginnBildungsgang': None, 'dauerBildungsgang': None}
+        if bk_klasse:
+            from berufskolleg import schueler_daten
+            bildungsgang = schueler_daten(bk_klasse, RAND)
+            geburtsdatum = bildungsgang.pop('geburtsdatum')
+            anmeldedatum = bildungsgang.pop('anmeldedatum')
+            aufnahmedatum = bildungsgang.pop('aufnahmedatum')
+
         vorname, alle_vornamen = pick_first_names(requested_geschlecht, vornamen_m, vornamen_w)
         nachname = RAND.choice(nachnamen)
         id_religion = weighted_pick_religion_id(religion_buckets)
@@ -873,8 +894,7 @@ def populate_schueler(
             'status': effective_status,
             'anmeldedatum': anmeldedatum,
             'aufnahmedatum': aufnahmedatum,
-            'beginnBildungsgang': None,
-            'dauerBildungsgang': None,
+            **bildungsgang,
             'idReligion': id_religion,
             'idSchuljahresabschnitt': id_schuljahresabschnitt,
             'idJahrgang': id_jahrgang,
@@ -939,6 +959,14 @@ def populate_schueler(
                             if fehler:
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")
+                        elif bk_klasse:
+                            from berufskolleg import lernabschnitt_felder_bk
+                            fehler = ergaenze_lernabschnitt(
+                                session, base_url, schueler_id,
+                                lernabschnitt_felder_bk(bk_klasse, id_foerderschwerpunkt))
+                            if fehler:
+                                failed += 1
+                                print(f"  {vorname} {nachname}: ❌ Gliederung/Fachklasse: {fehler}")
                         cache_data.append(
                             {
                                 'id': schueler_id,

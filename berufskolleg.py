@@ -265,7 +265,13 @@ def populate_berufskolleg_klassen(config, stammdaten: dict) -> Tuple[int, int]:
                 # Folgeklasse im nächsten Schuljahr: gleiches Kürzel, solange der Bildungsgang läuft
                 klassen.append({'id': klasse['id'], 'kuerzel': kuerzel, 'idJahrgang': payload['idJahrgang'],
                                 'folge': kuerzel if jg < b.jahre else None,
-                                'idVorgaengerklasse': payload.get('idVorgaengerklasse')})
+                                'idVorgaengerklasse': payload.get('idVorgaengerklasse'),
+                                # für Schüler und Lernabschnitte (Modul unten)
+                                'gliederung': b.gliederung, 'fachklasse': b.fachklasse,
+                                'bildungsgang': b.kurz, 'jahre': b.jahre,
+                                'einschulung': einschulung, 'idSchulgliederung': gl['id'],
+                                'idFachklasse': payload['idFachklasse'],
+                                'idOrganisationsform': ORGANISATIONSFORM[b.form]})
         # Vorgänger: im selben Schuljahr die Klasse des 1. Halbjahrs, sonst die des Vorjahrs
         vorige = {k['kuerzel']: k for k in klassen}
         historie.append({'id': abschnitt['id'], 'schuljahr': jahr, 'abschnitt': abschnitt['abschnitt'],
@@ -274,12 +280,305 @@ def populate_berufskolleg_klassen(config, stammdaten: dict) -> Tuple[int, int]:
 
     if historie and historie[-1]['klassen']:
         with open(CACHE_FILE, 'w', encoding='utf-8') as fh:
-            json.dump([{'id': k['id'], 'kuerzel': k['kuerzel']} for k in historie[-1]['klassen']], fh,
-                      indent=2, ensure_ascii=False)
+            # mit Jahrgang: aus dem Kürzel (BM24A) lässt er sich nicht ableiten
+            json.dump([{'id': k['id'], 'kuerzel': k['kuerzel'], 'idJahrgang': k['idJahrgang']}
+                       for k in historie[-1]['klassen']], fh, indent=2, ensure_ascii=False)
         with open(HISTORY_CACHE_FILE, 'w', encoding='utf-8') as fh:
             json.dump(historie, fh, indent=2, ensure_ascii=False)
     print(f'Ergebnis: {angelegt} Klassen angelegt, {fehler} Fehler')
     return angelegt, fehler
+
+
+# ---------------------------------------------------------------------------
+# Schüler und Lernabschnitte
+# ---------------------------------------------------------------------------
+
+# Alter zu Beginn des Bildungsgangs (von, bis) je Gliederung, sonst je Anlage
+ALTER_BEI_BEGINN = {
+    'A': (16, 21),      # duale Ausbildung, auch nach Abitur oder Berufsfachschule
+    'A12': (16, 18),    # Ausbildungsvorbereitung
+    'B': (16, 17),
+    'C': (16, 18),
+    'C06': (17, 19),    # Fachoberschule Klasse 12 nach Ausbildung oder Praktikum
+    'D': (16, 17),
+    'E': (21, 28),      # Fachschule nach Ausbildung und Berufspraxis
+}
+
+# Schüler je Klasse im Verhältnis: Teilzeitklassen der dualen Ausbildung sind größer,
+# Fachschulklassen kleiner
+GEWICHT = {'A': 25, 'E': 20}
+
+
+def lade_klasseninfo() -> Dict[int, dict]:
+    """Klassen-ID -> Bildungsgang-Daten der Klasse aus der Klassenhistorie (alle Abschnitte)."""
+    if not HISTORY_CACHE_FILE.exists():
+        return {}
+    with open(HISTORY_CACHE_FILE, encoding='utf-8') as fh:
+        historie = json.load(fh)
+    return {k['id']: k for a in historie for k in a['klassen'] if k.get('idFachklasse')}
+
+
+def _je_gliederung(tabelle: dict, gliederung: str, standard):
+    return tabelle.get(gliederung, tabelle.get(gliederung[:1], standard))
+
+
+def verteile_auf_klassen(klassen: List[dict], info: Dict[int, dict], anzahl: int, rand) -> List[dict]:
+    """
+    Die Klassen für anzahl Schüler, gewichtet nach Bildungsgang (größte Reste). Die Reihenfolge
+    ist gemischt, damit auch bei wenigen Schülern alle Bildungsgänge vorkommen.
+    """
+    gewichte = [_je_gliederung(GEWICHT, info[k['id']]['gliederung'], SCHUELER_JE_KLASSE) for k in klassen]
+    summe = sum(gewichte)
+    anteile = [anzahl * g / summe for g in gewichte]
+    zahlen = [int(a) for a in anteile]
+    rest = sorted(range(len(klassen)), key=lambda i: anteile[i] - zahlen[i], reverse=True)
+    for i in rest[:anzahl - sum(zahlen)]:
+        zahlen[i] += 1
+    folge = [k for k, n in zip(klassen, zahlen) for _ in range(n)]
+    rand.shuffle(folge)
+    return folge
+
+
+def schueler_daten(info: dict, rand) -> dict:
+    """Geburtsdatum, Anmeldung, Aufnahme und Bildungsgang eines Schülers der Klasse."""
+    from datetime import date, timedelta
+    beginn = date(info['einschulung'], 8, 1)
+    von, bis = _je_gliederung(ALTER_BEI_BEGINN, info['gliederung'], (16, 19))
+    alter = rand.randint(von, bis)
+    # Geburtstag so, dass der Schüler zu Beginn genau alter Jahre alt ist
+    juengster = date(beginn.year - alter, beginn.month, beginn.day)
+    geburtsdatum = juengster - timedelta(days=rand.randint(0, 364))
+    return {
+        'geburtsdatum': geburtsdatum.isoformat(),
+        'anmeldedatum': date(beginn.year, 2, 1).isoformat(),
+        'aufnahmedatum': beginn.isoformat(),
+        'beginnBildungsgang': beginn.isoformat(),
+        # in Halbjahren wie der Bildungsplan des Servers (BKBildungsplan)
+        'dauerBildungsgang': info['jahre'] * 2,
+    }
+
+
+def lernabschnitt_felder_bk(info: dict, id_foerderschwerpunkt: Optional[int] = None) -> dict:
+    """Gliederung, Fachklasse und Organisationsform der Klasse für den Lernabschnitt."""
+    felder = {
+        'idSchulgliederung': info['idSchulgliederung'],
+        'fachklasseID': info['idFachklasse'],
+        'idOrganisationsform': info['idOrganisationsform'],
+    }
+    if id_foerderschwerpunkt is not None:
+        felder['foerderschwerpunkt1ID'] = id_foerderschwerpunkt
+        felder['hatAOSF'] = True
+    return felder
+
+
+# ---------------------------------------------------------------------------
+# Stundentafeln für die Leistungsdaten
+# ---------------------------------------------------------------------------
+
+ANLAGE_D_DATEI = BASE_DIR / 'katalogdaten' / 'BeruflichesGymnasiumPruefungsordnungAnlage.json'
+
+# Fächer der Schule: Kürzel -> (Bezeichnung, Statistikkürzel)
+FAECHER = {
+    # berufsübergreifender Lernbereich
+    'DK': ('Deutsch/Kommunikation', 'D'),
+    'REL': ('Religionslehre', 'ER'),
+    'SP': ('Sport/Gesundheitsförderung', 'SP'),
+    'PK': ('Politik/Gesellschaftslehre', 'PK'),
+    # bereichsspezifische und allgemeine Fächer
+    'M': ('Mathematik', 'M'),
+    'E': ('Englisch', 'E'),
+    'S': ('Spanisch', 'S'),
+    'NW': ('Naturwissenschaft', 'BI'),
+    'WBL': ('Wirtschafts- und Betriebslehre', 'WW'),
+    'STU': ('Stützunterricht', 'FU'),
+    'FP': ('Fachpraxis', 'FP'),
+    # Wirtschaft und Verwaltung
+    'BP': ('Büroprozesse', 'FB'),
+    'GP': ('Geschäftsprozesse', 'BW'),
+    'SK': ('Steuerung und Kontrolle', 'RE'),
+    'WSP': ('Wirtschafts- und Sozialprozesse', 'VW'),
+    'BO': ('Betriebsorganisation', 'OL'),
+    'DL': ('Dienstleistung', 'FB'),
+    'IV': ('Informationsverarbeitung', 'DV'),
+    'BWR': ('Betriebswirtschaftslehre mit Rechnungswesen', 'BW'),
+    'IFW': ('Informationswirtschaft', 'WI'),
+    'VWL': ('Volkswirtschaftslehre', 'VW'),
+    'BWL': ('Betriebswirtschaftslehre', 'BW'),
+    'RW': ('Rechnungswesen', 'RE'),
+    'HM': ('Handelsmanagement', 'FB'),
+    'MK': ('Marketing', 'FB'),
+    'WI': ('Wirtschaftsinformatik', 'WI'),
+    'RK': ('Recht', 'RW'),
+    'PA': ('Projektarbeit', 'PU'),
+    # Metall- und Elektrotechnik, Informatik
+    'FT': ('Fertigungstechnik', 'FB'),
+    'IH': ('Instandhaltung', 'FB'),
+    'ST': ('Steuerungstechnik', 'FB'),
+    'MT': ('Metalltechnik', 'FB'),
+    'TZ': ('Technisches Zeichnen', 'TZ'),
+    'KT': ('Konstruktionstechnik', 'FB'),
+    'WT': ('Werkstofftechnik', 'FB'),
+    'AT': ('Automatisierungstechnik', 'FB'),
+    'ES': ('Elektrotechnische Systeme', 'FB'),
+    'ET': ('Energietechnik', 'FB'),
+    'ITS': ('IT-Systeme', 'BY'),
+    'AE': ('Anwendungsentwicklung', 'SE'),
+    'VS': ('Vernetzte Systeme', 'TI'),
+    'WGP': ('Wirtschafts- und Geschäftsprozesse', 'BW'),
+    # Ernährung und Versorgung, Handel
+    'EV': ('Ernährung und Versorgung', 'EL'),
+    'HWT': ('Hauswirtschaftliche Technik', 'FB'),
+    'BUV': ('Betreuung und Versorgung', 'FB'),
+    'VB': ('Verkauf und Beratung', 'VK'),
+    'WW': ('Warenwirtschaft', 'FB'),
+    'KAR': ('Kassieren und Rechnen', 'RE'),
+    # Berufliches Gymnasium (Anlage D)
+    'D': ('Deutsch', 'D'),
+    'F': ('Französisch', 'F'),
+    'BI': ('Biologie', 'BI'),
+    'CH': ('Chemie', 'CH'),
+    'PH': ('Physik', 'PH'),
+    'IF': ('Informatik', 'IF'),
+    'PL': ('Philosophie', 'PL'),
+    'WL': ('Wirtschaftslehre', 'WW'),
+    'GMG': ('Gesellschaftslehre mit Geschichte', 'GL'),
+    'GLS': ('Global Studies', 'FB'),
+    'BC': ('Business Communication', 'FK'),
+    'WF': ('Wahlfach', 'AG'),
+}
+
+# Fächer der Anlage D nach ihrer Bezeichnung; andere werden zu Fächern des berufsbezogenen Bereichs
+FAECHER_ANLAGE_D = {
+    'Deutsch': 'D', 'Mathematik': 'M', 'Englisch': 'E', 'Zweite Fremdsprache': 'F', 'Neue Fremdsprache': 'S',
+    'Biologie': 'BI', 'Chemie': 'CH', 'Physik': 'PH', 'Informatik': 'IF', 'Philosophie': 'PL',
+    'Betriebswirtschaftslehre': 'BWL', 'Volkswirtschaftslehre': 'VWL', 'Wirtschaftslehre': 'WL',
+    'Wirtschaftsinformatik': 'WI', 'Betriebsorganisation': 'BO', 'Global Studies': 'GLS',
+    'Business Communication': 'BC', 'Gesellschaftslehre mit Geschichte': 'GMG', 'Religionslehre': 'REL',
+    'Sport': 'SP', 'Wahlfach': 'WF', 'Fachpraxis': 'FP',
+}
+SCHRIFTLICH_ANLAGE_D = {'D', 'M', 'E', 'F', 'S'}
+
+# Kursart für Unterricht im Klassenverband bzw. im Differenzierungsbereich
+PUK, STUETZ = 'PUK', 'SWFB'
+
+# Wochenstunden je Jahr des Bildungsgangs; Schlüssel Gliederung-Fachklasse.
+# Abgeleitet aus den Rahmenstundentafeln der APO-BK (Jahresstunden / 40).
+_UEBERGREIFEND_TZ = [('DK', [1, 1, 1]), ('REL', [1, 1, 1]), ('SP', [1, 1, 0]), ('PK', [1, 1, 1]),
+                     ('STU', [0, 0, 1])]
+STUNDENTAFELN = {
+    # Anlage A 1: Fachklassen des dualen Systems, 480 Stunden je Jahr
+    'A01-60700': [('BP', [2, 2, 2]), ('GP', [2, 2, 2]), ('SK', [1, 2, 2]), ('WSP', [2, 1, 1]),
+                  ('E', [1, 1, 1])] + _UEBERGREIFEND_TZ,
+    'A01-27600': [('FT', [3, 2, 2]), ('IH', [1, 2, 2]), ('ST', [2, 2, 2]), ('WBL', [1, 1, 1]),
+                  ('E', [1, 1, 1])] + _UEBERGREIFEND_TZ,
+    'A01-18702': [('ITS', [3, 2, 2]), ('AE', [2, 2, 2]), ('VS', [1, 2, 2]), ('WGP', [1, 1, 1]),
+                  ('E', [1, 1, 1])] + _UEBERGREIFEND_TZ,
+    'A01-17702': [('ES', [3, 2, 2]), ('AT', [2, 2, 2]), ('ET', [1, 2, 2]), ('WBL', [1, 1, 1]),
+                  ('E', [1, 1, 1])] + _UEBERGREIFEND_TZ,
+    # Anlage A 2: Ausbildungsvorbereitung Vollzeit, 1.360 - 1.440 Stunden
+    'A12-10700': [('BO', [9]), ('DL', [8]), ('FP', [7]), ('WBL', [1]), ('M', [2]), ('E', [2]), ('NW', [1]),
+                  ('DK', [2]), ('REL', [1]), ('SP', [1]), ('PK', [1])],
+    'A12-10606': [('MT', [9]), ('TZ', [3]), ('FP', [11]), ('WBL', [1]), ('M', [2]), ('E', [2]), ('NW', [1]),
+                  ('DK', [2]), ('REL', [1]), ('SP', [1]), ('PK', [1])],
+    'A12-10200': [('EV', [9]), ('HWT', [6]), ('FP', [10]), ('M', [2]), ('E', [2]), ('NW', [1]),
+                  ('DK', [2]), ('REL', [1]), ('SP', [1]), ('PK', [1])],
+    # Fachklassen nach § 2 BKAZVO (SB) mit ergänzender Fachpraxis
+    'A16-25700': [('EV', [3, 3, 3]), ('HWT', [3, 3, 3]), ('BUV', [2, 2, 2]), ('WBL', [1, 1, 1]), ('E', [1, 1, 0]),
+                  ('FP', [20, 20, 20]), ('DK', [1, 1, 1]), ('REL', [1, 1, 1]), ('SP', [1, 1, 1]),
+                  ('PK', [1, 1, 1]), ('STU', [1, 1, 2])],
+    'A16-46300': [('VB', [4, 4]), ('WW', [3, 3]), ('KAR', [2, 2]), ('WBL', [1, 1]), ('E', [1, 1]),
+                  ('FP', [19, 19]), ('DK', [1, 1]), ('REL', [1, 1]), ('SP', [1, 1]), ('PK', [1, 1]),
+                  ('STU', [1, 1])],
+    # Anlage B 1 und B 2: Berufsfachschule, 1.280 - 1.400 Stunden
+    'B06-10700': [('BO', [7]), ('DL', [6]), ('IV', [2]), ('WBL', [3]), ('M', [3]), ('E', [3]),
+                  ('DK', [3]), ('REL', [1]), ('SP', [2]), ('PK', [1]), ('STU', [2])],
+    'B06-10200': [('EV', [7]), ('HWT', [6]), ('FP', [2]), ('WBL', [3]), ('M', [3]), ('E', [3]),
+                  ('DK', [3]), ('REL', [1]), ('SP', [2]), ('PK', [1]), ('STU', [2])],
+    'B07-10700': [('BWR', [10]), ('IV', [4]), ('VWL', [2]), ('WBL', [2]), ('M', [3]), ('E', [3]),
+                  ('DK', [3]), ('REL', [1]), ('SP', [2]), ('PK', [1]), ('STU', [2])],
+    # Anlage C: Berufsfachschule mit Fachhochschulreife (1.360 je Jahr), Fachoberschule Klasse 12
+    'C03-11200': [('BWR', [7, 7]), ('IFW', [5, 5]), ('VWL', [2, 2]), ('M', [3, 3]), ('PH', [2, 2]),
+                  ('E', [3, 3]), ('S', [3, 3]), ('DK', [3, 3]), ('REL', [2, 2]), ('SP', [2, 2]), ('PK', [1, 1])],
+    'C06-11200': [('BWR', [8]), ('WI', [2]), ('VWL', [2]), ('M', [4]), ('BI', [2]), ('E', [4]),
+                  ('DK', [4]), ('REL', [2]), ('SP', [2]), ('PK', [2]), ('STU', [2])],
+    # Anlage E 3: Fachschule mit 2.400 Stunden in zwei Jahren
+    'E01-13700': [('KT', [6, 5]), ('FT', [5, 4]), ('WT', [3, 2]), ('AT', [4, 4]), ('BWL', [2, 2]),
+                  ('PA', [0, 4]), ('M', [3, 2]), ('DK', [2, 2]), ('E', [2, 2]), ('PK', [1, 1]), ('STU', [2, 2])],
+    'E01-14818': [('HM', [6, 6]), ('BWL', [4, 3]), ('VWL', [2, 2]), ('RW', [3, 2]), ('MK', [3, 3]),
+                  ('WI', [3, 2]), ('RK', [2, 2]), ('PA', [0, 4]), ('DK', [2, 2]), ('E', [2, 2]), ('PK', [1, 1]),
+                  ('STU', [2, 1])],
+}
+
+
+def _fach(kuerzel: str, wochenstunden: int, kursart: str, abifach: Optional[int] = None) -> dict:
+    text, statistik = FAECHER[kuerzel]
+    return {'schluessel': kuerzel, 'text': text, 'statistik': statistik, 'wochenstunden': wochenstunden,
+            'kursart': kursart, 'abifach': abifach}
+
+
+def _anlage_d(gliederung: str, fachklasse: str) -> Optional[List[dict]]:
+    """Fächer der Anlage D mit den Stunden der sechs Halbjahre; je Wahlgruppe das erste Fach."""
+    with open(ANLAGE_D_DATEI, encoding='utf-8') as fh:
+        daten = json.load(fh)['daten']
+    eintrag = next((h for e in daten for h in e['historie']
+                    if h['gliederung'] == gliederung and h['fachklassenschluessel'] == fachklasse), None)
+    if eintrag is None or not eintrag['stundentafeln']:
+        return None
+    faecher, gruppen = [], set()
+    for f in eintrag['stundentafeln'][0]['faecher']:
+        # Gleiche Sortierung = Wahl zwischen mehreren Fächern (z. B. Biologie, Chemie oder Physik)
+        if f['sortierung'] in gruppen:
+            continue
+        gruppen.add(f['sortierung'])
+        kuerzel = FAECHER_ANLAGE_D.get(f['fachbezeichnung'])
+        if kuerzel is None:
+            kuerzel = ''.join(w[0] for w in f['fachbezeichnung'].split()).upper()[:4] + 'D'
+            FAECHER.setdefault(kuerzel, (f['fachbezeichnung'], 'FB'))
+        if f['kursart'] == 'LK':
+            kursart = 'LK1' if f['abifach'] == 1 else 'LK2'
+        else:
+            kursart = 'GKS' if kuerzel in SCHRIFTLICH_ANLAGE_D else 'GKM'
+        faecher.append({'kuerzel': kuerzel, 'stunden': f['stundenumfang'], 'kursart': kursart,
+                        'abifach': f['abifach'] if f['kursart'] == 'LK' else None})
+    return faecher
+
+
+def stundentafel_schluessel(klasse: dict, abschnitt: dict) -> Optional[str]:
+    """Schlüssel der Stundentafel einer Klasse der Klassenhistorie im Abschnitt, z. B. A01-60700/02.1."""
+    if not klasse.get('fachklasse'):
+        return None
+    jg = abschnitt['schuljahr'] - klasse['einschulung'] + 1
+    return f"{klasse['gliederung']}-{klasse['fachklasse']}/{jg:02d}.{abschnitt['abschnitt']}"
+
+
+def stundentafel(historie: List[dict]) -> dict:
+    """
+    Stundentafel der Bildungsgänge in der Klassenhistorie im Format von Stundentafeln.json,
+    je Jahrgang und Halbjahr ("A01-60700/02.1"). Anlage D aus den Daten des Servers mit
+    Kursart und Abiturfach, die übrigen Bildungsgänge aus STUNDENTAFELN.
+    """
+    jahrgaenge: Dict[str, List[dict]] = {}
+    fehlend = set()
+    for bg in {(k['gliederung'], k['fachklasse'], k['jahre']) for a in historie for k in a['klassen']
+               if k.get('fachklasse')}:
+        gliederung, fachklasse, jahre = bg
+        name = f'{gliederung}-{fachklasse}'
+        d = _anlage_d(gliederung, fachklasse) if gliederung.startswith('D') else None
+        for jg in range(1, jahre + 1):
+            for hj in (1, 2):
+                if d is not None:
+                    faecher = [_fach(f['kuerzel'], f['stunden'][(jg - 1) * 2 + hj - 1], f['kursart'], f['abifach'])
+                               for f in d if len(f['stunden']) >= jg * 2]
+                elif name in STUNDENTAFELN:
+                    faecher = [_fach(k, stunden[jg - 1], STUETZ if k == 'STU' else PUK)
+                               for k, stunden in STUNDENTAFELN[name] if len(stunden) >= jg]
+                else:
+                    fehlend.add(name)
+                    continue
+                jahrgaenge[f'{name}/{jg:02d}.{hj}'] = [f for f in faecher if f['wochenstunden'] > 0]
+    if fehlend:
+        print(f"  ⚠️  Keine Stundentafel für {', '.join(sorted(fehlend))} (STUNDENTAFELN in berufskolleg.py)")
+    return {'bezeichnung': 'Berufskolleg (APO-BK, Anlage D aus den Daten des Servers)', 'jahrgaenge': jahrgaenge}
 
 
 if __name__ == '__main__':
