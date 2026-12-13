@@ -626,6 +626,22 @@ python mockfactory.py --populate-kursunterricht
 Im `--full-setup` enthalten. Für jedes Halbjahr der Historie entstehen je Jahrgang klassenübergreifende Kurse mit höchstens 30 Schülern:
 
 - Religion nach Konfession: evangelisch oder katholisch; alle anderen haben ab Klasse 5 Praktische Philosophie, an Grundschulen keinen Unterricht. Die Leistungsdaten samt Note werden neu angelegt.
+- Wahlpflicht: Jeder Schüler wählt ein Fach und behält es; die Leistungsdaten samt Note werden neu angelegt.
+
+  | Schulform | Jahrgänge | Fächer | Kursart |
+  |---|---|---|---|
+  | GY | 9 und 10 (G8: 8 und 9) | Informatik, Sozialwissenschaften, Kunst | `WPII` |
+  | GE, SK | 7 bis 10 | Arbeitslehre (Technik, Hauswirtschaft, Wirtschaft); an der GE nur ohne zweite Fremdsprache | `WPI` |
+  | R | 7 bis 10 | Technik, Informatik, Sozialwissenschaften | `WP1NT`, `WP1SW` |
+  | H | 7 bis 10 | Arbeitslehre | `WPU` |
+
+- Grund- und Erweiterungskurse: Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben. Wer im Fach über alle Jahre einen Schnitt von 3,0 oder besser hat, ist im Erweiterungskurs und bleibt dort.
+
+  | Schulform | Fächer ab Jahrgang | Kursarten |
+  |---|---|---|
+  | GE, SK | Mathematik und Englisch ab 7, Deutsch ab 8, Chemie ab 9 | `E`, `G` |
+  | H | Mathematik und Englisch ab 7 | `E_H`, `G_H` |
+
 - Zweite Fremdsprache (GY, GE): Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben.
 - Die Lehrkraft hat das Fach als Unterrichtsfach; sie bleibt für beide Halbjahre eines Schuljahres gleich. `--populate-lehrer-qualifikation` vergibt dafür auch die Religionsfächer.
 

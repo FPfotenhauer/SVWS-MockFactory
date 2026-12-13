@@ -16,7 +16,8 @@ import urllib3
 from requests.auth import HTTPBasicAuth
 
 from klassendaten import schulprofil
-from kursunterricht import RELIGION_STUNDEN, religionsfaecher
+from kursunterricht import (
+    RELIGION_STUNDEN, WAHLPFLICHT, WAHLPFLICHT_STUNDEN, religionsfaecher)
 from oberstufe import (
     NEUE_SPRACHE, SCHULFORMEN, beginn_zweite_sprache, ensure_neue_sprache, mit_zweiter_sprache)
 from populate_schueler_leistungsdaten import (
@@ -53,6 +54,7 @@ MIT_SONDERPAEDAGOGEN = {'G', 'H', 'R', 'GE', 'SK', 'GM', 'PS'}
 SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW'}
 SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB'}
 LEHRAEMTER_SEK2 = {'27', '35'}
+LEHRAMT_GY_GE = '27'
 
 # Förderschwerpunkt (Statistik) → Fachrichtung des Lehramts Sonderpädagogische Förderung
 FACHRICHTUNG_JE_FOERDERSCHWERPUNKT = {
@@ -127,6 +129,42 @@ def _lehramt_schluessel(schulform: str, anzahl: int) -> List[str]:
     return result
 
 
+def sek2_sicherstellen(verteilung: List[List[str]], lehraemter: List[str], faecher_sek2) -> List[str]:
+    """
+    Passt die Lehrämter so an, dass jedes Oberstufenfach mindestens eine Lehrkraft mit
+    Sek-II-Befähigung hat. Die Sonderpädagogen bleiben; haben nur sie ein Fach, bekommt
+    es zusätzlich eine Sek-II-Lehrkraft (`verteilung` wird dabei ergänzt).
+
+    Args:
+        verteilung: Fächer je Lehrkraft
+        lehraemter: Lehramt je Lehrkraft, in gleicher Reihenfolge
+    """
+    result = list(lehraemter)
+    offen = set(faecher_sek2) & {f for faecher in verteilung for f in faecher}
+    for faecher, lehramt in zip(verteilung, result):
+        if lehramt in LEHRAEMTER_SEK2:
+            offen -= set(faecher)
+
+    def nutzen(i):
+        return len(offen & set(verteilung[i]))
+
+    # Möglichst wenige Lehrämter ändern: immer die Lehrkraft mit den meisten offenen Fächern
+    while offen:
+        kandidaten = [i for i, l in enumerate(result)
+                      if l not in LEHRAEMTER_SEK2 and l != LEHRAMT_SONDERPAEDAGOGIK and nutzen(i)]
+        if not kandidaten:
+            break
+        i = max(kandidaten, key=nutzen)
+        result[i] = LEHRAMT_GY_GE
+        offen -= set(verteilung[i])
+
+    # Fächer, die nur Sonderpädagogen haben: zusätzlich an die Sek-II-Lehrkraft mit den wenigsten Fächern
+    sek2 = [i for i, l in enumerate(result) if l in LEHRAEMTER_SEK2]
+    for fach in sorted(offen) if sek2 else []:
+        verteilung[min(sek2, key=lambda i: len(verteilung[i]))].append(fach)
+    return result
+
+
 def _post(session: requests.Session, url: str, payload) -> Tuple[Optional[object], Optional[str]]:
     try:
         resp = session.post(url, json=payload, timeout=TIMEOUT)
@@ -168,7 +206,9 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
         # Religion steht in keiner Stundentafel, sie wird in Kursen unterrichtet (kursunterricht.py)
         religion = [{'schluessel': k, 'wochenstunden': RELIGION_STUNDEN * 3, 'text': v}
                     for k, v in religionsfaecher(schulform).items()]
-        tafel = {'jahrgaenge': {**tafel['jahrgaenge'], 'RELIGION': religion}}
+        wahlpflicht = [{'schluessel': f[0], 'wochenstunden': WAHLPFLICHT_STUNDEN * 2, 'text': f[1]}
+                       for f in WAHLPFLICHT.get(schulform, [])]
+        tafel = {'jahrgaenge': {**tafel['jahrgaenge'], 'RELIGION': religion, 'WAHLPFLICHT': wahlpflicht}}
         faecher_db = _ensure_faecher(base_url, session, _collect_fachschluessel(tafel))
     except requests.exceptions.RequestException as exc:
         print(f'❌ Server nicht erreichbar: {exc}')
@@ -203,7 +243,11 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
     ergaenzt = 0
     fehler: List[str] = []
 
-    for lehrer, lehramt, faecher in zip(lehrer_list, _lehramt_schluessel(schulform, len(lehrer_list)), verteilung):
+    lehraemter = _lehramt_schluessel(schulform, len(lehrer_list))
+    if schulform in SCHULFORMEN:
+        lehraemter = sek2_sicherstellen(verteilung, lehraemter, OBERSTUFE_STUNDEN)
+
+    for lehrer, lehramt, faecher in zip(lehrer_list, lehraemter, verteilung):
         name = f"{lehrer['kuerzel']} {lehrer['nachname']}"
         try:
             resp = session.get(f"{base_url}/lehrer/{lehrer['id']}/personaldaten", timeout=TIMEOUT)

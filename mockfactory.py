@@ -345,7 +345,7 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler bei den Noten der Oberstufe")
 
-    print("\n[26/26] Kursunterricht Religion und zweite Fremdsprache...")
+    print("\n[26/26] Kursunterricht Religion, zweite Fremdsprache, Wahlpflicht...")
     _, failed = populate_kursunterricht(config)
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler beim Kursunterricht")
@@ -533,7 +533,7 @@ def main():
     parser.add_argument(
         '--populate-kursunterricht',
         action='store_true',
-        help='Kurse für Religion und zweite Fremdsprache in den Jahrgängen 1 bis 10'
+        help='Kurse für Religion, zweite Fremdsprache und Wahlpflicht in den Jahrgängen 1 bis 10'
     )
     parser.add_argument(
         '--populate-logos',
