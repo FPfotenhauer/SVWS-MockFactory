@@ -4,6 +4,7 @@ config.json
 .klassen_cache.json
 .schueler_cache.json
 .betriebe_cache.json
+.schuldatei_konten_cache.json
 schulen.json
 
 # Byte-compiled / optimized / DLL files

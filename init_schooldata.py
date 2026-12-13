@@ -7,6 +7,7 @@ Patches school stammdaten with test values after database initialization
 import requests
 import urllib3
 from requests.auth import HTTPBasicAuth
+from testschule import is_testschule
 
 
 # Disable SSL warnings for self-signed certificates
@@ -24,6 +25,10 @@ def patch_schulstammdaten(config):
         bool: True bei erfolgreicher Aktualisierung, sonst False
     """
     db = config['database']
+    if is_testschule(db['schulnummer']):
+        print("\nTestschule: Die Stammdaten aus der Schuldatei bleiben erhalten.")
+        return True
+
     server = db['server']
     port = db['httpsport']
     schema = db['schema']

@@ -19,6 +19,8 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 
+from populate_lehrer import fetch_nationalitaeten_catalog
+
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 RAND = random.Random()
@@ -194,6 +196,7 @@ def build_payload(
     erzieherart_id: int,
     student_stammdaten: dict,
     rng: random.Random,
+    id_staatsangehoerigkeit: Optional[int],
 ) -> dict:
     mail_part = slugify_mail_part(nachname)
     return {
@@ -209,7 +212,7 @@ def build_payload(
         'ortsteilID': student_stammdaten.get('ortsteilID'),
         'erhaeltAnschreiben': True,
         'eMail': f'eltern.{mail_part}@example.com',
-        'staatsangehoerigkeitID': 'DEU',
+        'idStaatsangehoerigkeit': id_staatsangehoerigkeit,
         'bemerkungen': rng.choice(BEMERKUNGEN),
     }
 
@@ -220,6 +223,7 @@ def build_second_payload(
     erzieherart_id: int,
     student_stammdaten: dict,
     rng: random.Random,
+    id_staatsangehoerigkeit: Optional[int],
 ) -> dict:
     mail_part = slugify_mail_part(nachname)
     return {
@@ -234,7 +238,7 @@ def build_second_payload(
         'wohnortID': student_stammdaten.get('wohnortID'),
         'ortsteilID': student_stammdaten.get('ortsteilID'),
         'eMail': f'eltern2.{mail_part}@example.com',
-        'staatsangehoerigkeitID': 'TUR',
+        'idStaatsangehoerigkeit': id_staatsangehoerigkeit,
         'bemerkungen': rng.choice(BEMERKUNGEN),
     }
 
@@ -252,6 +256,7 @@ def patch_schuler_parents(config):
     db = config['database']
     auth = HTTPBasicAuth(db['username'], db['password'])
     base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}"
+    nationalitaeten = fetch_nationalitaeten_catalog(config)
     erzieherart_id = 5
     endpoint_erzieherart_id = 1
     total = len(schueler_list)
@@ -332,7 +337,7 @@ def patch_schuler_parents(config):
                 else:
                     nachname = 'Unbekannt'
             primary_nachname = nachname
-            payload = build_payload(vorname, nachname, erzieherart_id, student_stammdaten or {}, rng)
+            payload = build_payload(vorname, nachname, erzieherart_id, student_stammdaten or {}, rng, nationalitaeten.get('DEU'))
             url = f'{base_url}/schueler/erzieher/new/{schueler_id}/{endpoint_erzieherart_id}'
 
             resp = request_with_retry(
@@ -375,7 +380,7 @@ def patch_schuler_parents(config):
             nachname2 = schueler_nachname
             if not nachname2:
                 nachname2 = primary_nachname or 'Unbekannt'
-            payload2 = build_second_payload(vorname2, nachname2, erzieherart_id, student_stammdaten or {}, rng)
+            payload2 = build_second_payload(vorname2, nachname2, erzieherart_id, student_stammdaten or {}, rng, nationalitaeten.get('TUR'))
             url2 = f'{base_url}/erzieher/{primary_id}/stammdaten/2'
 
             resp2 = request_with_retry(session, 'PATCH', url2, payload=payload2, success_codes=(200, 204))

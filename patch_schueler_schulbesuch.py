@@ -469,7 +469,7 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
 
                 if extract_year_prefix(geburtsdatum) is None:
                     schulbesuch = fetch_schulbesuch(base_url, session, schueler_id)
-                    existing_einschulungsjahr = parse_optional_int(schulbesuch.get('grundschuleEinschulungsjahr'))
+                    existing_einschulungsjahr = parse_optional_int(schulbesuch.get('einschulungsjahrGrundschule'))
 
                 grundschule_id = RAND.choice(grundschulen_ids)
                 vorige_entlassdatum = resolve_vorige_entlassdatum(schueler.get('aufnahmedatum'))

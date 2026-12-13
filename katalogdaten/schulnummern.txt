@@ -1,9 +1,29 @@
-105983, G
-192806, GE
-138680, H
-159311, R
-165402, GY
-173186, BK
-186089, S
-152936, WF
-197580, SK
+105983, G, Städt. Gem. Grundschule Peterstraße Wuppertal
+192806, GE, Städt. Gesamtschule Barmen Wuppertal
+138680, H, Städt. Gem. Hauptschule Oberbarmen Wuppertal
+159311, R, Friedrich-Bayer-Realschule Wuppertal
+165402, GY, Carl-Duisberg-Gymnasium Wuppertal
+173186, BK, Berufskolleg am Haspel Wuppertal
+186089, S, Förderschule am Nordpark Wuppertal
+152936, WF, Christian-Morgenstern-Schule Wuppertal (Waldorfförderschule)
+197580, SK, Marie-Colinet-Sekundarschule Hilden
+
+
+593001, G, Testschule Grundschule Musterbach
+593002, H, Testschule Hauptschule Mustereiche
+593003, V, Testschule Volksschule Musterberg
+593004, S, Testschule Förderschule Mustergarten
+593005, R, Testschule Realschule Musterlinde
+593006, PS, Testschule PRIMUS-Schule Musterbogen
+593007, SK, Testschule Sekundarschule Musterfeld
+593008, GE, Testschule Gesamtschule Musterhöhe
+593009, FW, Testschule Freie Waldorfschule Wuppertal
+593010, HI, Testschule Hiberniaschule Musterquelle
+593011, WF, Testschule Waldorfförderschule Musterwiese
+593012, GY, Testschule Gymnasium Musterstein
+593013, WB, Testschule Weiterbildungskolleg Mustertor
+593014, BK, Testschule Berufskolleg Musterwerk
+593015, KS, Testschule Klinikschule Wuppertal
+593016, SR, Testschule Förderschule im Bereich Realschule Mustersee
+593017, SG, Testschule Förderschule im Bereich Gymnasium Musterturm
+593018, SB, Testschule Förderschule im Bereich Berufskolleg Musterbrücke

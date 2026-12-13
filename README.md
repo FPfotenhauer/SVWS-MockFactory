@@ -118,6 +118,7 @@ Zusätzliche optionale Tuning-Parameter:
 - **misc_workers**: Parallelität für `--patch-schueler-misc` (Default intern: 1 bei fehlender Konfiguration)
 - **parents_workers**: Parallelität für `--patch-schueler-parents` (Default intern: 1 bei fehlender Konfiguration)
 - **company_workers**: Parallelität für `--patch-schueler-company` (Default intern: 1 für den Create-Endpunkt bei fehlender Konfiguration)
+- **leistung_workers**: Parallelität für `--populate-schueler-leistungsdaten` (Default intern: 1; parallele Anlage führt auf dem Server zu HTTP 500)
 - **company_assignment_endpoint**: Erzwingt einen einzelnen Endpoint-Template-Pfad für Schüler-Betriebszuordnung
 - **company_assignment_endpoints**: Priorisierte Liste von Endpoint-Template-Pfaden für den Endpunkt-Preflight
 
@@ -474,6 +475,28 @@ python mockfactory.py --populate-schueler --jahrgang 10 --status 2 --count 100
 Die Parameter funktionieren auch beim direkten Aufruf von `python populate_schueler.py`
 (z. B. `python populate_schueler.py --jahrgang EF --status 2 --count 30 --append`).
 Beim `--full-setup` werden sie nicht verwendet (dort gilt `anzahlschueler` aus `config.json`).
+
+### Testschulen (590000-599999)
+
+Die Testschulen aus der Schuldatei (z. B. 593001-593018) werden mit `--testschule` angelegt:
+
+```bash
+python mockfactory.py --setup --testschule 593008
+python mockfactory.py --full-setup --testschule 593008
+```
+
+`--testschule` gilt zusammen mit `--setup`, `--init-db` oder `--full-setup` und ersetzt `schulnummer`
+aus der `config.json`. Ziel ist das Schema aus der `config.json`; `--setup` und `--full-setup` legen es neu an.
+Eine Testschul-Nummer in `schulnummer` wirkt genauso.
+
+Der Server kann diese Schulen nicht direkt anlegen. Die MockFactory initialisiert deshalb mit einer
+echten Schule gleicher Schulform und ersetzt danach Schulnummer, Name, Adresse und Kontaktdaten direkt
+in der Datenbank. Dafür braucht sie:
+
+- Zugriff auf die MariaDB (`mariadbroot`, `mariadbdbrootpassword`; optional `mariadbhost` und
+  `mariadbport`, Standard: `server` und 3306)
+- PyMySQL (`pip install -r requirements.txt`)
+- Internetzugriff für die Schuldatei (ca. 30 MB, einen Tag in `.schuldatei_konten_cache.json` gespeichert)
 
 ### Basis-Setup (Schema + Initialisierung)
 

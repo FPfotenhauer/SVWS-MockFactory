@@ -6,6 +6,7 @@ Handles schema creation and school initialization
 
 import requests
 import urllib3
+from testschule import init_testschule, is_testschule
 
 
 # Disable SSL warnings for self-signed certificates
@@ -29,6 +30,10 @@ def init_database(config):
     schema = config['database']['schema']
     schulnummer = config['database']['schulnummer']
     
+    # Testschulen kann der Server nicht direkt anlegen
+    if is_testschule(schulnummer):
+        return init_testschule(config)
+
     url = f"https://{server}:{port}/db/{schema}/schule/init/{schulnummer}"
     
     # Create authorization header

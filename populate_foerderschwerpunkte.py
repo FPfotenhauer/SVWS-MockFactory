@@ -113,7 +113,8 @@ def filter_foerderschwerpunkte_for_schulform(foerderschwerpunkte_data, schulform
         
         if best_entry:
             result.append({
-                'kuerzel': best_entry['kuerzel'],
+                # Die API nennt das Kürzel 'bezeichnung'
+                'bezeichnung': best_entry['kuerzel'],
                 'kuerzelStatistik': best_entry['schluessel'],
                 'sortierung': len(result) + 1
             })
@@ -170,7 +171,7 @@ def populate_foerderschwerpunkte(config):
     
     for i, fs in enumerate(foerderschwerpunkte, 1):
         body = {
-            "kuerzel": fs['kuerzel'],
+            "bezeichnung": fs['bezeichnung'],
             "kuerzelStatistik": fs['kuerzelStatistik'],
             "istSichtbar": True,
             "sortierung": fs['sortierung']
@@ -189,7 +190,7 @@ def populate_foerderschwerpunkte(config):
                 timeout=30
             )
             
-            print(f"[{i}/{len(foerderschwerpunkte)}] {fs['kuerzel']} ({fs['kuerzelStatistik']}): ", end="")
+            print(f"[{i}/{len(foerderschwerpunkte)}] {fs['bezeichnung']} ({fs['kuerzelStatistik']}): ", end="")
             
             if response.status_code == 200 or response.status_code == 201:
                 print(f"✓ (HTTP {response.status_code})")
@@ -200,7 +201,7 @@ def populate_foerderschwerpunkte(config):
                 failed_count += 1
                 
         except requests.exceptions.RequestException as e:
-            print(f"[{i}/{len(foerderschwerpunkte)}] {fs['kuerzel']}: ✗ Fehler: {e}")
+            print(f"[{i}/{len(foerderschwerpunkte)}] {fs['bezeichnung']}: ✗ Fehler: {e}")
             failed_count += 1
     
     print()

@@ -13,6 +13,7 @@ from schema_manager import list_schemas, delete_schema
 from create_schema import create_schema
 from init_database import init_database
 from init_schooldata import patch_schulstammdaten
+from testschule import is_testschule
 from populate_fahrschuelerarten import populate_fahrschuelerarten
 from populate_einwilligungsarten import populate_einwilligungsarten
 from populate_foerderschwerpunkte import populate_foerderschwerpunkte
@@ -194,6 +195,12 @@ def main():
         help='Complete setup with all catalogs: create schema, initialize database, and populate all catalogs'
     )
     parser.add_argument(
+        '--testschule',
+        type=int,
+        default=None,
+        help='(mit --setup, --init-db oder --full-setup) Testschule 590000-599999 statt schulnummer aus der config'
+    )
+    parser.add_argument(
         '--count',
         type=int,
         default=None,
@@ -225,6 +232,13 @@ def main():
     except Exception as e:
         print(f"Error loading configuration: {e}")
         return 1
+
+    if args.testschule is not None:
+        if not is_testschule(args.testschule):
+            parser.error('--testschule erwartet eine Schulnummer von 590000 bis 599999')
+        if not (args.setup or args.init_db or args.full_setup):
+            parser.error('--testschule benötigt --setup, --init-db oder --full-setup')
+        config['database']['schulnummer'] = args.testschule
     
     # Execute requested action
     if args.check_server:

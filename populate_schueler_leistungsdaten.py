@@ -28,7 +28,8 @@ requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 REQUEST_TIMEOUT = 20
 RETRY_BACKOFF_SECONDS = 0.2
-DEFAULT_WORKERS = '4'
+# Parallele POSTs führen auf dem Server zu HTTP 500 (ID-Kollisionen), daher seriell
+DEFAULT_WORKERS = '1'
 POST_RETRIES = 2
 
 _THREAD_LOCAL = threading.local()
@@ -171,7 +172,6 @@ def _try_create_fach(base_url: str, session: requests.Session, schluessel: str, 
     Ungültige Schlüssel werden vom Server abgelehnt → dann None.
     """
     payload = {
-        'id': 0,
         'kuerzel': schluessel,
         'kuerzelStatistik': schluessel,
         'bezeichnung': text,
@@ -187,7 +187,6 @@ def _try_create_fach(base_url: str, session: requests.Session, schluessel: str, 
         'istOberstufenFach': False,
         'istMoeglichAlsNeueFremdspracheInSekII': False,
         'sortierung': 32000,
-        'referenziertInAnderenTabellen': False,
     }
     resp, err = _request(session, 'POST', f'{base_url}/faecher/create', payload=payload)
     if resp is not None and resp.status_code in (200, 201):
@@ -195,8 +194,9 @@ def _try_create_fach(base_url: str, session: requests.Session, schluessel: str, 
             return resp.json().get('id')
         except Exception:
             pass
-    code = resp.status_code if resp else 'n/a'
-    detail = (resp.text[:100] if resp else err or '').replace('\n', ' ')
+    # Response ist bei Fehlerstatus 'falsy', daher explizit auf None prüfen
+    code = resp.status_code if resp is not None else 'n/a'
+    detail = (resp.text[:100] if resp is not None else err or '').replace('\n', ' ')
     print(f"  ⚠️  Fach '{schluessel}' ({text}): HTTP {code} {detail} → wird übersprungen")
     return None
 
