@@ -8,24 +8,18 @@ initialisiert. Danach werden Schulnummer, Name, Adresse und Kontaktdaten
 direkt in der Datenbank durch die Angaben der Testschule ersetzt.
 """
 
-import json
-import re
-import time
-from pathlib import Path
-
 import requests
 import urllib3
+
+from schuldatei import (
+    CODEKEY_EMAIL, CODEKEY_FAX, CODEKEY_TELEFON, CODEKEY_WEB, MERKMAL_GANZTAGSBETRIEB,
+    current, erreichbarkeiten, finde, hauptadresse, ist_aktive_schule, load_konten,
+    schulform_wert, split_strasse,
+)
 
 # Disable SSL warnings for self-signed certificates
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-URL_KONTEN = "https://www.schulministerium.nrw.de/BiPo/Schuldatei/SchuldateiDatenService/export/json/konten"
-CACHE_FILE = Path(__file__).parent / '.schuldatei_konten_cache.json'
-CACHE_MAX_AGE_SECONDS = 24 * 60 * 60
-
-ART_SCHULE = '1'
-MERKMAL_GANZTAGSBETRIEB = 32
-CODEKEY_EMAIL, CODEKEY_TELEFON, CODEKEY_FAX, CODEKEY_WEB = '01', '02', '04', '09'
 MAX_TEMPLATE_ATTEMPTS = 5
 
 
@@ -34,77 +28,34 @@ def is_testschule(schulnummer):
     return 590000 <= int(schulnummer) <= 599999
 
 
-def load_konten():
-    """
-    Liefert die Organisationseinheiten der Schuldatei. Der Abruf wird einen Tag
-    lang zwischengespeichert; schlägt er fehl, wird ein älterer Stand verwendet.
-    """
-    cached = CACHE_FILE.exists()
-    if not cached or time.time() - CACHE_FILE.stat().st_mtime > CACHE_MAX_AGE_SECONDS:
-        try:
-            print("Lade Schuldatei (ca. 30 MB)...")
-            response = requests.get(URL_KONTEN, timeout=300)
-            response.raise_for_status()
-            response.json()['organisationseinheit']  # nur gültige Antworten speichern
-            CACHE_FILE.write_bytes(response.content)
-        except (requests.exceptions.RequestException, ValueError, KeyError) as e:
-            if not cached:
-                raise RuntimeError(f"Die Schuldatei kann nicht abgerufen werden: {e}") from e
-            print(f"⚠ Abruf fehlgeschlagen, verwende den gespeicherten Stand: {e}")
-    with open(CACHE_FILE, 'r', encoding='utf-8') as f:
-        return json.load(f)['organisationseinheit']
-
-
-def _current(entries):
-    """Die unbefristet gültigen Einträge einer Liste der Schuldatei."""
-    return [e for e in entries or [] if e.get('gueltigbis', '').endswith('9999')]
-
-
-def _schulform(oe, code):
-    for entry in _current(oe['grunddaten'].get('schulform')):
-        if entry['schulformcode'] == code:
-            return entry['schulformwert']
-    return ''
-
-
 def find_templates(oes, testschule):
     """
     Schulnummern echter, nicht aufgelöster Schulen mit gleicher Schulform,
     die am besten passenden zuerst (gleiche SchulformASD, dann gleiche Schulart).
     """
-    wanted = {code: _schulform(testschule, code) for code in ('Schulform', 'SchulformASD', 'Schulart')}
+    wanted = {code: schulform_wert(testschule, code) for code in ('Schulform', 'SchulformASD', 'Schulart')}
     candidates = []
     for oe in oes:
-        if oe['oeart'] != ART_SCHULE or not oe['aufloesung'].endswith('9999'):
+        if not ist_aktive_schule(oe):
             continue
-        if _schulform(oe, 'Schulform') != wanted['Schulform']:
+        if schulform_wert(oe, 'Schulform') != wanted['Schulform']:
             continue
-        if _schulform(oe, 'SchulformASD') != wanted['SchulformASD']:
+        if schulform_wert(oe, 'SchulformASD') != wanted['SchulformASD']:
             continue
-        candidates.append((_schulform(oe, 'Schulart') != wanted['Schulart'], oe['schulnummer']))
+        candidates.append((schulform_wert(oe, 'Schulart') != wanted['Schulart'], oe['schulnummer']))
     return [int(schulnummer) for _, schulnummer in sorted(candidates)]
-
-
-def _split_strasse(strasse):
-    """Zerlegt z.B. 'Briller Str. 187a' in Straßenname, Hausnummer und Zusatz."""
-    match = re.match(r'^(.*?)\s+(\d+)\s*(.*)$', strasse.strip())
-    if not match:
-        return strasse.strip(), None, None
-    name, nummer, zusatz = match.groups()
-    return name, nummer, zusatz or None
 
 
 def schuldaten(testschule):
     """Die Werte für die Tabellen EigeneSchule und EigeneSchule_Teilstandorte."""
-    adressen = _current(testschule.get('adressen'))
-    if not adressen:
+    adresse = hauptadresse(testschule)
+    if adresse is None:
         raise RuntimeError("Die Testschule hat in der Schuldatei keine gültige Adresse.")
-    adresse = next((a for a in adressen if a.get('hauptstandortadresse') == '1'), adressen[0])
-    strasse, hausnummer, zusatz = _split_strasse(adresse['strasse'])
-    kontakt = {e['codekey']: e['codewert'] for e in _current(testschule.get('erreichbarkeiten'))}
+    strasse, hausnummer, zusatz = split_strasse(adresse['strasse'])
+    kontakt = erreichbarkeiten(testschule)
     grunddaten = testschule['grunddaten']
     nummer = testschule['schulnummer']
-    ganztag = any(m['merkmal'] == MERKMAL_GANZTAGSBETRIEB for m in _current(testschule.get('merkmal')))
+    ganztag = any(m['merkmal'] == MERKMAL_GANZTAGSBETRIEB for m in current(testschule.get('merkmal')))
 
     anschrift = {
         'Strassenname': strasse,
@@ -199,7 +150,7 @@ def init_testschule(config):
     schulnummer = int(config['database']['schulnummer'])
     try:
         oes = load_konten()
-        testschule = next((o for o in oes if o['schulnummer'] == str(schulnummer)), None)
+        testschule = finde(schulnummer)
         if testschule is None:
             print(f"✗ Die Testschule {schulnummer} ist nicht in der Schuldatei.")
             return False

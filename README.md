@@ -10,7 +10,7 @@ Dieses Python-Programm erstellt realistische Testdatenbanken für den SVWS-Serve
 - ✓ **Datenbank-Schema verwalten**: Erstellen, löschen, auflisten
 - ✓ **Datenbank initialisieren**: Schema mit Schulnummer und Schulinformationen initialisieren
 - ✓ **Kataloge füllen**: Automatische Befüllung der Schuldatenbank-Kataloge
-  - Schulen (190 NRW Schulen aus katalogdaten/Schulen.csv mit idSchulform-Mapping)
+  - Schulen (aus der Schuldatei, ohne Einstellung die Schulen im Kreis der eigenen Schule)
   - Fahrschülerarten (15 Einträge)
   - Einwilligungsarten (7 Einträge aus katalogdaten/einwilligungen.json)
   - Förderschwerpunkte (10+ Einträge, schulformabhängig)
@@ -81,7 +81,6 @@ Die `config.json` enthält alle notwendigen Verbindungsdaten:
     "username": "your-admin-username",
     "password": "your-admin-password",
     "schulnummer": 123456,
-    "test": false,
     "anzahllehrer": 100,
     "anzahlschueler": 1200,
     "anzahlbetriebe": 150,
@@ -107,7 +106,6 @@ Die `config.json` enthält alle notwendigen Verbindungsdaten:
 - **dbusername/dbpassword**: Zugangsdaten für Datenbankoperationen (Server-Status)
 - **username/password**: Zugangsdaten für API-Operationen (Schema-Initialisierung)
 - **schulnummer**: Schulnummer für die Initialisierung
-- **test**: Flag für Testmodus bei Schulen-Befüllung (false: Schulen.csv, true: SchulenTest.csv)
 - **anzahllehrer**: Anzahl zu generierender Lehrkräfte (Standard: 100)
 - **anzahlschueler**: Anzahl zu generierender Schüler (für Klassenberechnung)
 - **anzahlbetriebe**: Anzahl zu generierender Betriebe (Standard: 150)
@@ -188,7 +186,7 @@ Dies ist die einfachste Methode für ein komplettes Setup mit allen Katalogen un
 11. Vermerkarten befüllen (7 Einträge aus Textdatei)
 12. Betriebe befüllen (konfigurierbare Anzahl synthetischer Einträge mit je 2 Ansprechpartnern)
 13. Kindergarten befüllen (20 Einträge, nur bei Schulformen G, PS, S, V, WF)
-14. Schulen befüllen (190 NRW Schulen)
+14. Schulen befüllen (aus der Schuldatei)
 15. Lehrkräfte befüllen (konfigurierbare Anzahl, standardmäßig 100)
 16. Lehrkräfte Personaldaten patchen
 17. Klassen erstellen und Klassenleitungen zuweisen (dynamisch basierend auf Schülerzahl und Schulform)
@@ -557,7 +555,15 @@ in der Datenbank. Dafür braucht sie:
 - Zugriff auf die MariaDB (`mariadbroot`, `mariadbdbrootpassword`; optional `mariadbhost` und
   `mariadbport`, Standard: `server` und 3306)
 - PyMySQL (`pip install -r requirements.txt`)
-- Internetzugriff für die Schuldatei (ca. 30 MB, einen Tag in `.schuldatei_konten_cache.json` gespeichert)
+- die [Schuldatei](#schuldatei)
+
+Alle Testschulen auf einmal:
+
+```bash
+python mockfactory.py --alle-testschulen
+```
+
+Führt für jede Testschule ein `--full-setup` im Schema `testschule_<Nummer>` aus. **Vorhandene Schemas mit diesen Namen werden gelöscht.** Am Ende steht je Schule, ob Schritte fehlgeschlagen sind. Der SVWS-Server hält Verbindungen zu jedem benutzten Schema offen; bei vielen Schemas kann `max_connections` der MariaDB knapp werden.
 
 ### Basis-Setup (Schema + Initialisierung)
 
@@ -640,31 +646,39 @@ Die Initialisierung erstellt die Schulstruktur mit:
 
 ### Schulen befüllen
 
-Befüllt den Schulen-Katalog mit NRW Schulen aus CSV-Dateien. Abhängig vom `test`-Flag in `config.json` wird entweder `katalogdaten/Schulen.csv` (190 Einträge, `test: false`) oder `katalogdaten/SchulenTest.csv` (2 Einträge, `test: true`) verwendet:
-
 ```bash
 python mockfactory.py --populate-schulen
 ```
 
-**API-Endpunkt**: `POST /db/{schema}/schule/schulen/create`  
-**Authentifizierung**: Basic Auth mit `username` und `password`  
-**Quelle**: katalogdaten/Schulen.csv oder SchulenTest.csv, statistikdaten/Schulform.json
+Füllt den Katalog mit den aktiven Schulen aus der Schuldatei (`POST /db/{schema}/schule/schulen/create`), ohne die eigene Schule. Ohne weitere Angaben sind das die Schulen des Kreises bzw. der kreisfreien Stadt, in der die eigene Schule liegt. Andere Auswahl in der `config.json`:
 
-Das Programm:
-1. Prüft das `test`-Flag in `config.json` zur Dateiauswahl
-2. Konvertiert CSV-Daten zu SVWS-kompatiblem JSON-Format
-3. Mappt die Schulform-Abkürzung (z.B. "BK", "GG", "GY") zur idSchulform
-   - Liest statistikdaten/Schulform.json für die Schulform-ID-Zuordnung
-   - Verwendet die ID aus dem ersten History-Eintrag (z.B. "BK" → 1000, "GG" → 3000)
-4. Generiert Email-Adressen im Format `{schulnummer}@schule.nrw.de`
-5. Bereinigt Telefon-/Fax-Nummern (entfernt Bindestriche)
-6. Erstellt alle Schulen mit korrekten Schulform-IDs
+```json
+"schulenKatalog": {
+  "regionalschluessel": ["05124", "05120"],
+  "schulformen": ["G", "GE", "GY"]
+}
+```
 
-Schulen (190 Einträge bei `test: false`, 2 Einträge bei `test: true`):
-- 16 Schulformtypen (BK, GG, GY, H, R, GE, SK, V, FÖ, PS, WB, etc.)
-- NRW-weite Abdeckung mit Adressdaten
-- Schulnummern, Kürzel und Kurzbezeichnungen
-- Telefon-, Fax- und Email-Kontakte
+- **regionalschluessel**: Anfang des amtlichen Regionalschlüssels (05124 = Wuppertal, 05 = ganz NRW mit über 5000 Schulen)
+- **schulformen**: optional, Kürzel. `--patch-schueler-schulbesuch` braucht Grundschulen (`G`) im Katalog
+
+## Schuldatei
+
+Testschulen, Schulen-Katalog und Schulprofil kommen aus der Schuldatei NRW. Sie wird in dieser Reihenfolge gelesen:
+
+1. der Abruf der letzten 24 Stunden (`.schuldatei_konten_cache.json`)
+2. ein neuer Abruf (ca. 30 MB)
+3. ein älterer Zwischenstand
+4. der Stand aus dem Repository in `katalogdaten/schuldatei/`, falls die Schuldatei nicht erreichbar ist
+
+Den Stand im Repository erneuert `python schuldatei.py --stand-speichern` (Datum steht in `stand.txt`).
+
+**Schulprofil:** Aus dem Eintrag der eigenen Schulnummer werden übernommen:
+- **Ganztag:** Klassen und Lernabschnitte bekommen den Ganztag statt Halbtag (offen an G und PS, sonst gebunden)
+- **Gliederung:** schulweit geltende Gliederungen (z. B. GY9, GY8, GMS) an Klassen und Lernabschnitten
+- **Förderschwerpunkte:** An Förderschulen bekommt jeder Schüler einen der Förderschwerpunkte der Schule, an anderen Schulen etwa 5 % (Gemeinsames Lernen)
+
+Steht in der Schuldatei nichts dazu, bleibt es bei Halbtag ohne Förderschwerpunkt. Die Testschulen sind dort noch dünn gepflegt.
 
 ### Katalogdaten befüllen
 
@@ -848,7 +862,7 @@ Das Programm nutzt folgende Dateien zur Generierung realistischer Testdaten und 
 
 ### Katalogdaten
 - `katalogdaten/einwilligungen.json`: Einwilligungsarten-Katalog (7 Einträge)
-- `katalogdaten/Schulen.csv`: Schulen-Katalog (190 NRW Schulen)
+- `katalogdaten/schuldatei/`: Stand der Schuldatei als Rückfall
 - `katalogdaten/Floskelgruppenart.json`: Floskelgruppen-Katalog (11 Einträge)
 - `katalogdaten/Floskeln.csv`: Floskeln-Katalog (47 Einträge)
 - `katalogdaten/haltestellen.txt`: Haltestellen-Katalog (10 Einträge)
@@ -864,7 +878,7 @@ Das Programm nutzt folgende Dateien zur Generierung realistischer Testdaten und 
 - Datenbank-Schema erstellen, löschen, auflisten
 - Datenbank-Schema initialisieren
 - Katalog-Befüllung:
-  - Schulen (190 NRW Schulen mit idSchulform-Mapping aus Schulform.json)
+  - Schulen (aus der Schuldatei)
   - Fahrschülerarten (15 Einträge)
   - Einwilligungsarten (7 Einträge aus JSON-Datei)
   - Förderschwerpunkte (10+ Einträge, schulformabhängig)

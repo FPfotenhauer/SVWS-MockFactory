@@ -26,7 +26,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
-from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, lernabschnitt_felder
+from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, lernabschnitt_felder, schulprofil
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -360,8 +360,7 @@ def _create_lernabschnitt(
         'istGewertet': True,
         'istWiederholung': abschnitt.get('istWiederholung', False),
     }
-    if abschnitt.get('allgemeinbildend'):
-        payload.update(lernabschnitt_felder(jahr))
+    payload.update(abschnitt.get('felder') or {})
     # Ohne Wiederholung, damit kein Lernabschnitt doppelt entsteht
     resp, err = _request(session, 'POST', f'{base_url}/schueler/lernabschnittsdaten',
                          payload=payload, retries=1)
@@ -475,6 +474,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             id_schuljahresabschnitt = stammdaten['idSchuljahresabschnitt']
             schulform = stammdaten.get('schulform') or stammdaten.get('schulformKuerzel') or 'GY'
             print(f'  Schulform: {schulform}, Schuljahresabschnitt: {id_schuljahresabschnitt}')
+            profil = schulprofil(stammdaten)
 
             # Stundentafel wählen
             stundentafeln = _load_stundentafeln()
@@ -589,7 +589,8 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                 lernabschnitt_id, fehler = _create_lernabschnitt(
                     base_url, session, schueler_id,
                     {**abschnitt, 'istWiederholung': ist_wiederholung,
-                     'allgemeinbildend': schulform not in OHNE_ALLGEMEINBILDENDE_FORM}, klasse)
+                     'felder': None if schulform in OHNE_ALLGEMEINBILDENDE_FORM else lernabschnitt_felder(
+                         abschnitt['schuljahr'], profil, schueler.get('idFoerderschwerpunkt'))}, klasse)
                 if lernabschnitt_id is None:
                     student_failed += 1
                     lines.append(f"{label} - {abschnitt['schuljahr']}/{abschnitt['abschnitt']}: ✗ {fehler}")

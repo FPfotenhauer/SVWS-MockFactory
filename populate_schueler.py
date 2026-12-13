@@ -21,7 +21,10 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import bezugsdatum, lies_zeitraum
-from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt
+from klassendaten import (
+    OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt, lade_foerderschwerpunkte,
+    lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
+)
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -689,6 +692,14 @@ def populate_schueler(
     session.auth = HTTPBasicAuth(db['username'], db['password'])
     session.verify = False
 
+    profil = schulprofil(stammdaten)
+    foerderschwerpunkte = {}
+    if profil.foerderschwerpunkte:
+        try:
+            foerderschwerpunkte = lade_foerderschwerpunkte(session, base_url)
+        except requests.exceptions.RequestException as e:
+            print(f"⚠️  Förderschwerpunkte konnten nicht geladen werden: {e}")
+
     today = bezugsdatum(config)
     aufnahme_ref_date = current_schoolyear_start(today)
     zeitraum = lies_zeitraum(config)
@@ -842,6 +853,8 @@ def populate_schueler(
         nachname = RAND.choice(nachnamen)
         id_religion = weighted_pick_religion_id(religion_buckets)
 
+        id_foerderschwerpunkt = waehle_foerderschwerpunkt(profil, foerderschwerpunkte, RAND)
+
         if requested_geschlecht not in (3, 4):
             gesendetes_geschlecht = requested_geschlecht
 
@@ -917,7 +930,8 @@ def populate_schueler(
                     if schueler_id:
                         if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
                             fehler = ergaenze_lernabschnitt(
-                                session, base_url, schueler_id, aufnahme_ref_date.year)
+                                session, base_url, schueler_id,
+                                lernabschnitt_felder(aufnahme_ref_date.year, profil, id_foerderschwerpunkt))
                             if fehler:
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")
@@ -943,6 +957,7 @@ def populate_schueler(
                                 ),
                                 'wiederholtSchuljahr': wiederholt,
                                 'zuzug': zuzug,
+                                'idFoerderschwerpunkt': id_foerderschwerpunkt,
                             }
                         )
                 except Exception:

@@ -10,7 +10,6 @@
     "username": "Admin",
     "password": "",
     "schulnummer": 123456,
-    "test": false,
     "anzahllehrer": 100,
     "anzahlschueler": 1200,
     "anzahlbetriebe": 50,

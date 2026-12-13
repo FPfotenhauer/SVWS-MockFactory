@@ -16,7 +16,10 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 
-from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt
+from klassendaten import (
+    OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt, lade_foerderschwerpunkte,
+    lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
+)
 from populate_schueler import (
     RAND,
     build_religion_buckets,
@@ -83,7 +86,8 @@ def populate_abgaenger(config) -> Tuple[int, int]:
         return 0, 0
 
     try:
-        schulform = (fetch_stammdaten(config).get('schulform') or '').upper()
+        stammdaten = fetch_stammdaten(config)
+        schulform = (stammdaten.get('schulform') or '').upper()
         religion_buckets = build_religion_buckets(fetch_religionen(config))
     except requests.exceptions.RequestException as exc:
         print(f'❌ Fehler beim Laden der Stammdaten: {exc}')
@@ -106,6 +110,14 @@ def populate_abgaenger(config) -> Tuple[int, int]:
     session = requests.Session()
     session.auth = HTTPBasicAuth(db['username'], db['password'])
     session.verify = False
+
+    profil = schulprofil(stammdaten)
+    foerderschwerpunkte = {}
+    if profil.foerderschwerpunkte:
+        try:
+            foerderschwerpunkte = lade_foerderschwerpunkte(session, base_url)
+        except requests.exceptions.RequestException as exc:
+            print(f'⚠️  Förderschwerpunkte konnten nicht geladen werden: {exc}')
 
     created = 0
     failed = 0
@@ -143,6 +155,7 @@ def populate_abgaenger(config) -> Tuple[int, int]:
                 'idJahrgang': klasse['idJahrgang'],
                 'idKlasse': klasse['id'],
             }
+            id_foerderschwerpunkt = waehle_foerderschwerpunkt(profil, foerderschwerpunkte, RAND)
             try:
                 payload = {**daten, 'status': STATUS_ABSCHLUSS}
                 resp = session.post(f'{base_url}/schueler/create', json=payload, timeout=REQUEST_TIMEOUT)
@@ -156,7 +169,8 @@ def populate_abgaenger(config) -> Tuple[int, int]:
                     continue
                 schueler_id = resp.json()['id']
                 if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
-                    fehler = ergaenze_lernabschnitt(session, base_url, schueler_id, jahr)
+                    fehler = ergaenze_lernabschnitt(
+                        session, base_url, schueler_id, lernabschnitt_felder(jahr, profil, id_foerderschwerpunkt))
                     if fehler:
                         failed += 1
                         print(f"  {vorname} {daten['nachname']}: ❌ Organisationsform/Klassenart: {fehler}")
@@ -189,6 +203,7 @@ def populate_abgaenger(config) -> Tuple[int, int]:
                 'klassenKuerzel': klasse['kuerzel'],
                 'statusOverride': STATUS_ABSCHLUSS,
                 'abgaenger': True,
+                'idFoerderschwerpunkt': id_foerderschwerpunkt,
             })
 
         print(f'Abschluss {jahr + 1}: {ok} Schüler aus Jahrgang {kuerzel_jg}')

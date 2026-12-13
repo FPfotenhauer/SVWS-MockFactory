@@ -14,6 +14,7 @@ from create_schema import create_schema
 from init_database import init_database
 from init_schooldata import patch_schulstammdaten
 from testschule import is_testschule
+from schuldatei import testschulen
 from zeitraum import lies_zeitraum
 from populate_fahrschuelerarten import populate_fahrschuelerarten
 from populate_einwilligungsarten import populate_einwilligungsarten
@@ -39,6 +40,290 @@ from patch_schueler_parents import patch_schuler_parents
 from patch_schueler__company import patch_schueler_company
 from populate_schueler_leistungsdaten import populate_schueler_leistungsdaten
 from populate_abgaenger import populate_abgaenger
+
+
+def warnung(warnungen, text):
+    print(f"Warning: {text}")
+    warnungen.append(text)
+
+
+def run_full_setup(config, warnungen=None):
+    """
+    Legt das Schema der Konfiguration neu an und befüllt es vollständig.
+
+    Args:
+        warnungen: Liste, in der die Meldungen fehlgeschlagener Schritte gesammelt werden
+
+    Returns:
+        int: 0, oder 1 wenn das Setup abgebrochen wurde
+    """
+    warnungen = [] if warnungen is None else warnungen
+    full_setup_start = time.perf_counter()
+
+    def print_full_setup_duration():
+        elapsed_seconds = time.perf_counter() - full_setup_start
+        minutes, seconds = divmod(elapsed_seconds, 60)
+        print(f"\n⏱️ Gesamtzeit (--full-setup): {int(minutes):02d}:{seconds:05.2f} (mm:ss)")
+
+    print("=" * 70)
+    print("SVWS Mock Factory - Complete Setup with All Catalogs")
+    print("=" * 70)
+
+    # Step 1: Check server
+    print("\n[1/26] Checking server connectivity...")
+    if not check_server_alive(config):
+        print("Server is not accessible. Aborting setup.")
+        print_full_setup_duration()
+        return 1
+    print("✓ Server is alive")
+
+    # Step 2: Create schema
+    print("\n[2/26] Creating schema...")
+    if not create_schema(config):
+        print("Schema creation failed. Aborting setup.")
+        print_full_setup_duration()
+        return 1
+    print("✓ Schema created successfully")
+
+    # Step 3: Initialize database
+    print("\n[3/26] Initializing database...")
+    if not init_database(config):
+        print("Database initialization failed. Aborting setup.")
+        print_full_setup_duration()
+        return 1
+
+    # Patch Schulstammdaten with test values
+    if patch_schulstammdaten(config):
+        print("✓ Database initialized and Schulstammdaten patched successfully")
+    else:
+        print("✓ Database initialized (Schulstammdaten patch failed but continuing)")
+
+    # Step 4: Populate Fahrschuelerarten
+    print("\n[4/26] Populating Fahrschuelerarten catalog...")
+    created, failed = populate_fahrschuelerarten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Fahrschuelerarten entries")
+
+    # Step 5: Populate Einwilligungsarten
+    print("\n[5/26] Populating Einwilligungsarten catalog...")
+    created, failed = populate_einwilligungsarten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Einwilligungsarten entries")
+
+    # Step 6: Populate Foerderschwerpunkte
+    print("\n[6/26] Populating Foerderschwerpunkte catalog...")
+    created, failed = populate_foerderschwerpunkte(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Foerderschwerpunkte entries")
+
+    # Step 7: Populate Floskelgruppen
+    print("\n[7/26] Populating Floskelgruppen catalog...")
+    created, failed = populate_floskelgruppen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Floskelgruppen entries")
+
+    # Step 8: Populate Floskeln
+    print("\n[8/26] Populating Floskeln (snippets) catalog...")
+    created, failed = populate_floskeln(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Floskeln entries")
+
+    # Step 9: Populate Haltestellen
+    print("\n[9/26] Populating Haltestellen (bus stops) catalog...")
+    created, failed = populate_haltestellen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Haltestellen entries")
+
+    # Step 10: Populate Lernplattformen
+    print("\n[10/26] Populating Lernplattformen catalog...")
+    created, failed = populate_lernplattformen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Lernplattformen entries")
+
+    # Step 11: Populate Vermerkarten
+    print("\n[11/26] Populating Vermerkarten catalog...")
+    created, failed = populate_vermerkarten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Vermerkarten entries")
+
+    # Step 12: Populate Betriebe
+    print("\n[12/26] Populating Betriebe catalog...")
+    created, failed = populate_betriebe(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Betriebe entries")
+
+    # Step 13: Populate Kindergarten
+    print("\n[13/26] Populating Kindergarten catalog...")
+    created, failed = populate_kindergarten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Kindergarten entries")
+
+    # Step 14: Populate Schulen
+    print("\n[14/26] Populating Schulen (schools) catalog...")
+    created, failed = populate_schulen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Schulen entries")
+
+    # Step 15: Populate Lehrer
+    print("\n[15/26] Populating Lehrer (teachers) catalog...")
+    created, failed = populate_lehrer(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to create")
+    else:
+        print(f"✓ Created {created} Lehrer entries")
+
+    # Step 16: Patch Lehrer Personaldaten
+    print("\n[16/26] Patching Lehrer Personaldaten...")
+    patched, failed = patch_lehrer_personaldaten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} entries failed to patch")
+    else:
+        print(f"✓ Patched {patched} Lehrer Personaldaten entries")
+
+    # Step 17: Populate Classes and Assign Teachers
+    print("\n[17/26] Populating K_Klassen (classes) and assigning teachers...")
+    created, failed = populate_classes(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} classes failed to create")
+    else:
+        print(f"✓ Created {created} classes")
+
+    assigned, failed = assign_class_leaders(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} class teacher assignments failed")
+    else:
+        print(f"✓ Assigned teachers to {assigned} classes")
+
+    # Step 18: Populate Schueler
+    print("\n[18/26] Populating K_Schueler (students) catalog...")
+    created, failed = populate_schueler(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} students failed to create")
+    else:
+        print(f"✓ Created {created} Schueler entries")
+
+    created, failed = populate_abgaenger(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Abgänger failed to create")
+    elif created:
+        print(f"✓ Created {created} Abgänger")
+
+    # Step 19: Patch Schueler Stammdaten
+    print("\n[19/26] Patching Schueler Stammdaten...")
+    patched, failed = patch_schueler_stammdaten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student stammdaten entries failed to patch")
+    else:
+        print(f"✓ Patched {patched} Schueler Stammdaten entries")
+
+    # Step 20: Patch Schueler Schulbesuch
+    print("\n[20/26] Patching Schueler Schulbesuch entries...")
+    patched, skipped, failed = patch_schueler_schulbesuch(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student schulbesuch entries failed to patch")
+    else:
+        print(f"✓ Patched {patched} Schueler Schulbesuch entries ({skipped} skipped)")
+
+    # Step 21: Create Schueler Language Belegungen
+    print("\n[21/26] Creating Schueler language belegungen...")
+    created, skipped, failed = patch_schuler_language(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student language belegungen failed to create")
+    else:
+        print(f"✓ Created {created} language belegungen ({skipped} skipped)")
+
+    # Step 22: Create Schueler Telefon
+    print("\n[22/26] Creating Schueler Telefon entries...")
+    patched, failed = patch_schuler_telefon(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student telefon entries failed to create")
+    else:
+        print(f"✓ Created {patched} Schueler Telefon entries")
+
+    # Step 23: Create Schueler Misc (Vermerke)
+    print("\n[23/26] Creating Schueler Vermerke entries...")
+    created, failed = patch_schueler_misc(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student vermerke entries failed to create")
+    else:
+        print(f"✓ Created {created} Schueler Vermerke entries")
+
+    # Step 24: Create Schueler Parents
+    print("\n[24/26] Creating Schueler Parents entries...")
+    created, skipped, failed = patch_schuler_parents(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student parent entries failed to create")
+    else:
+        print(f"✓ Created {created} Schueler Parent entries ({skipped} skipped)")
+
+    # Step 25: Assign Schueler to random Betrieb
+    print("\n[25/26] Assigning Schueler to random Betriebe...")
+    created, skipped, failed = patch_schueler_company(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} student company assignments failed")
+    else:
+        print(f"✓ Created {created} Schueler company assignments ({skipped} skipped)")
+
+    # Step 26: Populate Schueler Leistungsdaten
+    print("\n[26/26] Populating Schueler Leistungsdaten...")
+    created, skipped, failed = populate_schueler_leistungsdaten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Leistungsdaten entries failed to create")
+    else:
+        print(f"✓ Created {created} Leistungsdaten entries ({skipped} skipped)")
+
+    print("\n" + "=" * 70)
+    print("✓ Complete setup finished successfully!")
+    print("=" * 70)
+    print_full_setup_duration()
+    return 0
+
+
+def run_alle_testschulen(config):
+    """Je Testschule ein Schema testschule_<Nummer> mit einem vollständigen Setup."""
+    ergebnisse = []
+    for nummer in testschulen():
+        schema = f'testschule_{nummer}'
+        print(f"\n{'#' * 70}\n# Testschule {nummer} im Schema {schema}\n{'#' * 70}")
+        warnungen = []
+        try:
+            code = run_full_setup(
+                {**config, 'database': {**config['database'], 'schema': schema, 'schulnummer': nummer}},
+                warnungen)
+        except Exception as e:  # ein Fehler soll die übrigen Schulen nicht verhindern
+            code = 1
+            warnungen.append(str(e))
+        ergebnisse.append((nummer, code, warnungen))
+
+    print(f"\n{'=' * 70}\nErgebnis für {len(ergebnisse)} Testschulen\n{'=' * 70}")
+    for nummer, code, warnungen in ergebnisse:
+        stand = 'abgebrochen' if code else 'mit Warnungen' if warnungen else 'ohne Fehler'
+        print(f"{nummer}: {stand}")
+        for text in warnungen:
+            print(f"    {text}")
+    return 1 if any(code for _, code, _ in ergebnisse) else 0
 
 
 def main():
@@ -114,7 +399,7 @@ def main():
     parser.add_argument(
         '--populate-schulen',
         action='store_true',
-        help='Populate Schulen (schools) from katalogdaten/schulen.json'
+        help='Populate Schulen (schools) from the Schuldatei'
     )
     parser.add_argument(
         '--populate-vermerkarten',
@@ -202,6 +487,11 @@ def main():
         help='Complete setup with all catalogs: create schema, initialize database, and populate all catalogs'
     )
     parser.add_argument(
+        '--alle-testschulen',
+        action='store_true',
+        help='Vollständiges Setup für jede Testschule, je ein Schema testschule_<Nummer> (vorhandene werden gelöscht)'
+    )
+    parser.add_argument(
         '--testschule',
         type=int,
         default=None,
@@ -253,6 +543,11 @@ def main():
     except ValueError as e:
         parser.error(f'config.json: {e}')
     
+    if args.alle_testschulen:
+        if args.testschule is not None:
+            parser.error('--alle-testschulen und --testschule schließen sich aus')
+        return run_alle_testschulen(config)
+
     # Execute requested action
     if args.check_server:
         is_alive = check_server_alive(config)
@@ -363,247 +658,7 @@ def main():
         created, skipped, failed = populate_schueler_leistungsdaten(config)
         return 0 if failed == 0 else 1
     elif args.full_setup:
-        full_setup_start = time.perf_counter()
-
-        def print_full_setup_duration():
-            elapsed_seconds = time.perf_counter() - full_setup_start
-            minutes, seconds = divmod(elapsed_seconds, 60)
-            print(f"\n⏱️ Gesamtzeit (--full-setup): {int(minutes):02d}:{seconds:05.2f} (mm:ss)")
-
-        print("=" * 70)
-        print("SVWS Mock Factory - Complete Setup with All Catalogs")
-        print("=" * 70)
-        
-        # Step 1: Check server
-        print("\n[1/26] Checking server connectivity...")
-        if not check_server_alive(config):
-            print("Server is not accessible. Aborting setup.")
-            print_full_setup_duration()
-            return 1
-        print("✓ Server is alive")
-        
-        # Step 2: Create schema
-        print("\n[2/26] Creating schema...")
-        if not create_schema(config):
-            print("Schema creation failed. Aborting setup.")
-            print_full_setup_duration()
-            return 1
-        print("✓ Schema created successfully")
-        
-        # Step 3: Initialize database
-        print("\n[3/26] Initializing database...")
-        if not init_database(config):
-            print("Database initialization failed. Aborting setup.")
-            print_full_setup_duration()
-            return 1
-        
-        # Patch Schulstammdaten with test values
-        if patch_schulstammdaten(config):
-            print("✓ Database initialized and Schulstammdaten patched successfully")
-        else:
-            print("✓ Database initialized (Schulstammdaten patch failed but continuing)")
-        
-        # Step 4: Populate Fahrschuelerarten
-        print("\n[4/26] Populating Fahrschuelerarten catalog...")
-        created, failed = populate_fahrschuelerarten(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Fahrschuelerarten entries")
-        
-        # Step 5: Populate Einwilligungsarten
-        print("\n[5/26] Populating Einwilligungsarten catalog...")
-        created, failed = populate_einwilligungsarten(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Einwilligungsarten entries")
-        
-        # Step 6: Populate Foerderschwerpunkte
-        print("\n[6/26] Populating Foerderschwerpunkte catalog...")
-        created, failed = populate_foerderschwerpunkte(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Foerderschwerpunkte entries")
-        
-        # Step 7: Populate Floskelgruppen
-        print("\n[7/26] Populating Floskelgruppen catalog...")
-        created, failed = populate_floskelgruppen(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Floskelgruppen entries")
-        
-        # Step 8: Populate Floskeln
-        print("\n[8/26] Populating Floskeln (snippets) catalog...")
-        created, failed = populate_floskeln(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Floskeln entries")
-        
-        # Step 9: Populate Haltestellen
-        print("\n[9/26] Populating Haltestellen (bus stops) catalog...")
-        created, failed = populate_haltestellen(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Haltestellen entries")
-
-        # Step 10: Populate Lernplattformen
-        print("\n[10/26] Populating Lernplattformen catalog...")
-        created, failed = populate_lernplattformen(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Lernplattformen entries")
-
-        # Step 11: Populate Vermerkarten
-        print("\n[11/26] Populating Vermerkarten catalog...")
-        created, failed = populate_vermerkarten(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Vermerkarten entries")
-
-        # Step 12: Populate Betriebe
-        print("\n[12/26] Populating Betriebe catalog...")
-        created, failed = populate_betriebe(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Betriebe entries")
-
-        # Step 13: Populate Kindergarten
-        print("\n[13/26] Populating Kindergarten catalog...")
-        created, failed = populate_kindergarten(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Kindergarten entries")
-
-        # Step 14: Populate Schulen
-        print("\n[14/26] Populating Schulen (schools) catalog...")
-        created, failed = populate_schulen(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Schulen entries")
-
-        # Step 15: Populate Lehrer
-        print("\n[15/26] Populating Lehrer (teachers) catalog...")
-        created, failed = populate_lehrer(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to create")
-        else:
-            print(f"✓ Created {created} Lehrer entries")
-        
-        # Step 16: Patch Lehrer Personaldaten
-        print("\n[16/26] Patching Lehrer Personaldaten...")
-        patched, failed = patch_lehrer_personaldaten(config)
-        if failed > 0:
-            print(f"Warning: {failed} entries failed to patch")
-        else:
-            print(f"✓ Patched {patched} Lehrer Personaldaten entries")
-        
-        # Step 17: Populate Classes and Assign Teachers
-        print("\n[17/26] Populating K_Klassen (classes) and assigning teachers...")
-        created, failed = populate_classes(config)
-        if failed > 0:
-            print(f"Warning: {failed} classes failed to create")
-        else:
-            print(f"✓ Created {created} classes")
-        
-        assigned, failed = assign_class_leaders(config)
-        if failed > 0:
-            print(f"Warning: {failed} class teacher assignments failed")
-        else:
-            print(f"✓ Assigned teachers to {assigned} classes")
-
-        # Step 18: Populate Schueler
-        print("\n[18/26] Populating K_Schueler (students) catalog...")
-        created, failed = populate_schueler(config)
-        if failed > 0:
-            print(f"Warning: {failed} students failed to create")
-        else:
-            print(f"✓ Created {created} Schueler entries")
-
-        created, failed = populate_abgaenger(config)
-        if failed > 0:
-            print(f"Warning: {failed} Abgänger failed to create")
-        elif created:
-            print(f"✓ Created {created} Abgänger")
-
-        # Step 19: Patch Schueler Stammdaten
-        print("\n[19/26] Patching Schueler Stammdaten...")
-        patched, failed = patch_schueler_stammdaten(config)
-        if failed > 0:
-            print(f"Warning: {failed} student stammdaten entries failed to patch")
-        else:
-            print(f"✓ Patched {patched} Schueler Stammdaten entries")
-
-        # Step 20: Patch Schueler Schulbesuch
-        print("\n[20/26] Patching Schueler Schulbesuch entries...")
-        patched, skipped, failed = patch_schueler_schulbesuch(config)
-        if failed > 0:
-            print(f"Warning: {failed} student schulbesuch entries failed to patch")
-        else:
-            print(f"✓ Patched {patched} Schueler Schulbesuch entries ({skipped} skipped)")
-
-        # Step 21: Create Schueler Language Belegungen
-        print("\n[21/26] Creating Schueler language belegungen...")
-        created, skipped, failed = patch_schuler_language(config)
-        if failed > 0:
-            print(f"Warning: {failed} student language belegungen failed to create")
-        else:
-            print(f"✓ Created {created} language belegungen ({skipped} skipped)")
-
-        # Step 22: Create Schueler Telefon
-        print("\n[22/26] Creating Schueler Telefon entries...")
-        patched, failed = patch_schuler_telefon(config)
-        if failed > 0:
-            print(f"Warning: {failed} student telefon entries failed to create")
-        else:
-            print(f"✓ Created {patched} Schueler Telefon entries")
-
-        # Step 23: Create Schueler Misc (Vermerke)
-        print("\n[23/26] Creating Schueler Vermerke entries...")
-        created, failed = patch_schueler_misc(config)
-        if failed > 0:
-            print(f"Warning: {failed} student vermerke entries failed to create")
-        else:
-            print(f"✓ Created {created} Schueler Vermerke entries")
-
-        # Step 24: Create Schueler Parents
-        print("\n[24/26] Creating Schueler Parents entries...")
-        created, skipped, failed = patch_schuler_parents(config)
-        if failed > 0:
-            print(f"Warning: {failed} student parent entries failed to create")
-        else:
-            print(f"✓ Created {created} Schueler Parent entries ({skipped} skipped)")
-
-        # Step 25: Assign Schueler to random Betrieb
-        print("\n[25/26] Assigning Schueler to random Betriebe...")
-        created, skipped, failed = patch_schueler_company(config)
-        if failed > 0:
-            print(f"Warning: {failed} student company assignments failed")
-        else:
-            print(f"✓ Created {created} Schueler company assignments ({skipped} skipped)")
-
-        # Step 26: Populate Schueler Leistungsdaten
-        print("\n[26/26] Populating Schueler Leistungsdaten...")
-        created, skipped, failed = populate_schueler_leistungsdaten(config)
-        if failed > 0:
-            print(f"Warning: {failed} Leistungsdaten entries failed to create")
-        else:
-            print(f"✓ Created {created} Leistungsdaten entries ({skipped} skipped)")
-
-        print("\n" + "=" * 70)
-        print("✓ Complete setup finished successfully!")
-        print("=" * 70)
-        print_full_setup_duration()
-        return 0
+        return run_full_setup(config)
     else:
         parser.print_help()
         return 0

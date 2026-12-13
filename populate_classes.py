@@ -19,7 +19,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import lies_zeitraum
-from klassendaten import id_klassenart, id_organisationsform
+from klassendaten import Schulprofil, id_klassenart, id_organisationsform, id_schulgliederung, schulprofil
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -167,7 +167,8 @@ def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl
     return plan
 
 
-def class_payload(schulform: str, spec: dict, section: dict, id_vorgaenger: Optional[int]) -> dict:
+def class_payload(schulform: str, spec: dict, section: dict, id_vorgaenger: Optional[int],
+                  profil: Schulprofil) -> dict:
     payload = {
         'idSchuljahresabschnitt': section['id'],
         'kuerzel': spec['kuerzel'],
@@ -175,12 +176,15 @@ def class_payload(schulform: str, spec: dict, section: dict, id_vorgaenger: Opti
         'parallelitaet': spec['parallelitaet'],
         'sortierung': spec['sortierung'],
         'beschreibung': spec['beschreibung'],
-        'idAllgemeinbildendOrganisationsform': id_organisationsform(section['schuljahr']),
+        'idAllgemeinbildendOrganisationsform': id_organisationsform(section['schuljahr'], profil),
         'idKlassenart': id_klassenart(section['schuljahr']),
     }
     # For certain Schulformen the API may reject a fixed idSchulgliederung,
     # omitting the field lets the server pick a valid default.
-    if schulform not in ['H', 'SK', 'R', 'SR', 'S']:
+    gliederung = id_schulgliederung(section['schuljahr'], profil)
+    if gliederung is not None:
+        payload['idSchulgliederung'] = gliederung
+    elif schulform not in ['H', 'SK', 'R', 'SR', 'S']:
         payload['idSchulgliederung'] = 0
     if id_vorgaenger is not None:
         payload['idVorgaengerklasse'] = id_vorgaenger
@@ -291,6 +295,7 @@ def populate_classes(config) -> Tuple[int, int]:
             return None
         return resp
 
+    profil = schulprofil(stammdaten)
     created = 0
     failed = 0
     history = []
@@ -311,7 +316,7 @@ def populate_classes(config) -> Tuple[int, int]:
             id_vorgaenger = candidates[0] if len(candidates) == 1 else None
             label = f"{name} {spec['kuerzel']}"
             resp = send('POST', f'{base_url}/create',
-                        class_payload(schulform, spec, section, id_vorgaenger), label)
+                        class_payload(schulform, spec, section, id_vorgaenger, profil), label)
             if resp is None:
                 failed += 1
                 continue
