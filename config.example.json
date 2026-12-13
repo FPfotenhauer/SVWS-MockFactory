@@ -23,6 +23,11 @@
     "useOpenPlzStreetLookup": true,
     "openPlzRequestLimit": 150
   },
+  "zeitraum": {
+    "schuljahr": 2026,
+    "abschnitt": 1,
+    "jahreZurueck": 0
+  },
   "schooldata": {
     "adresse": {
       "strassenname": "Elisabethstraße",

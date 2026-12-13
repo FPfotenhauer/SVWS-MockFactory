@@ -56,6 +56,50 @@ Damit:
 
 Die Testschulen sind dort noch dünn gepflegt (Gliederungen nur bei 593004, 593011, 593012, 593015). Für Ganztag, Teilstandorte oder Bildungsgänge (BK) müssten die Einträge in der Schuldatei ergänzt werden.
 
+## Block A im Detail: historisch korrekte Datenbanken
+
+### Konfiguration
+
+```json
+"zeitraum": {
+  "schuljahr": 2025,
+  "abschnitt": 1,
+  "jahreZurueck": 4
+}
+```
+
+`schuljahr`/`abschnitt` ist der Stand der Datenbank (aktueller Abschnitt), `jahreZurueck` die Anzahl der Schuljahre davor. Ohne `zeitraum` bleibt alles wie heute.
+
+### Am Server geprüft (13.12.2026)
+
+- Der Init legt genau einen Abschnitt im **aktuellen** Jahr an (heute 2026/1).
+- `POST /schule/schuljahresabschnitte/vor-erstem` ergänzt je Aufruf ein Halbjahr in die Vergangenheit.
+- `.../nach-letztem` erlaubt höchstens 3 Abschnitte hinter dem aktuellen. Für weiter in der Zukunft erst den aktuellen Abschnitt umschalten.
+- Umschalten: `PATCH /schule/stammdaten {"idSchuljahresabschnitt": …}`.
+- In vergangenen Abschnitten funktionieren Klassen, Lernabschnitte (`POST /schueler/lernabschnittsdaten`, `jahrgangID` mitgeben) und Leistungsdaten.
+- `idVorgaengerklasse` muss aus dem direkt vorigen Abschnitt stammen.
+- Abschnitte lassen sich nicht löschen. Liegt das Zieljahr vor dem Init-Jahr, bleiben die späteren Abschnitte leer stehen.
+
+### Ablauf
+
+1. Init wie heute (auch für Testschulen).
+2. `vor-erstem`, bis `schuljahr - jahreZurueck`, 1. Halbjahr, existiert; bei Zieljahr in der Zukunft `nach-letztem` und schrittweise umschalten.
+3. Aktuellen Abschnitt auf das Ziel setzen. Die vorhandene Generierung nimmt dann diesen Abschnitt.
+4. Klassen für alle Abschnitte anlegen, chronologisch, mit Vorgänger- und Folgeklassen (05a → 06a); Klassenleitung wandert mit. Die Regeln aus SVWS-Import (`src/models/AbschnittUebernahme.ts`) übernehmen.
+5. Schüler wie heute im Zielabschnitt anlegen, danach je Schüler die früheren Lernabschnitte rückwärts (Jahrgang und Klasse passend) mit Leistungsdaten (`leistungsdaten/create/multiple`).
+6. Abgänger früherer Jahre als zusätzliche Schüler mit Status „Abschluss“.
+
+### Anpassungen an vorhandenen Skripten
+
+Bezugsjahr aus `zeitraum` statt aus dem heutigen Datum: Alter und Aufnahmedaten (`populate_schueler.py`), Zuzugsjahr (`patch_schueler_stammdaten.py`), Schulbesuch (`patch_schueler_schulbesuch.py`), Lehrkräfte (`populate_lehrer.py`), Gültigkeit der Förderschwerpunkte (`populate_foerderschwerpunkte.py`).
+
+### Umsetzung in Schritten
+
+1. `zeitraum`, Abschnitte anlegen, umschalten, Bezugsjahr. **Umgesetzt** (`zeitraum.py`).
+2. Klassen je Abschnitt. **Umgesetzt** (`populate_classes.py`).
+3. Lernabschnitte und Noten der Vergangenheit.
+4. Abgänger, Wiederholungen, Zuzüge.
+
 ## Phase 3: Bessere Demo-Daten mit neuen Endpunkten
 
 In dieser Reihenfolge, jeder Block einzeln nutzbar:
@@ -77,3 +121,9 @@ Sinnvoll vor Block A: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeins
 
 1. Wie gibt man beim Endpunkt `konten` Schulnummern an? `/konten/593001` liefert 401, die probierten Query-Parameter werden ignoriert.
 2. Gefunden wurden 18 statt 16 Testschulen: sollen alle unterstützt werden?
+
+Zur Historie entschieden:
+
+- `jahreZurueck` zählt ganze Schuljahre, beginnend beim 1. Halbjahr.
+- Abgänger früherer Jahre werden angelegt, nach den Laufbahnen der aktuellen Schüler.
+- Wenige Abweichungen (Wiederholungen, Zuzüge) kommen als letzter Schritt.

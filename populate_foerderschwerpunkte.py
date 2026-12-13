@@ -8,6 +8,7 @@ import json
 import urllib3
 from pathlib import Path
 from datetime import datetime
+from zeitraum import lies_zeitraum
 
 # SSL-Warnungen deaktivieren (für selbstsignierte Zertifikate)
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -68,24 +69,25 @@ def load_foerderschwerpunkt_data():
         return data['daten']
 
 
-def get_current_year():
-    """Gibt das aktuelle Jahr zurück."""
-    return datetime.now().year
+def get_current_year(config):
+    """Gibt das Jahr der Datenbank zurück: das Schuljahr aus "zeitraum", sonst das aktuelle Jahr."""
+    zeitraum = lies_zeitraum(config)
+    return datetime.now().year if zeitraum is None else zeitraum.schuljahr
 
 
-def filter_foerderschwerpunkte_for_schulform(foerderschwerpunkte_data, schulform):
+def filter_foerderschwerpunkte_for_schulform(foerderschwerpunkte_data, schulform, current_year):
     """
     Filtert die Foerderschwerpunkte für eine bestimmte Schulform.
-    Verwendet die aktuellste gültige Version basierend auf dem aktuellen Jahr.
+    Verwendet die aktuellste gültige Version für das angegebene Jahr.
     
     Args:
         foerderschwerpunkte_data: Die Daten aus Foerderschwerpunkt.json
         schulform: Die Schulform (z.B. "GE")
+        current_year: Jahr, für das die Version gültig sein muss
         
     Returns:
         list: Liste der gültigen Foerderschwerpunkte
     """
-    current_year = get_current_year()
     result = []
     
     for fs_group in foerderschwerpunkte_data:
@@ -157,7 +159,8 @@ def populate_foerderschwerpunkte(config):
         return 0, 1
     
     # Filtern für diese Schulform
-    foerderschwerpunkte = filter_foerderschwerpunkte_for_schulform(foerderschwerpunkte_data, schulform)
+    foerderschwerpunkte = filter_foerderschwerpunkte_for_schulform(
+        foerderschwerpunkte_data, schulform, get_current_year(config))
     
     url = f"https://{server}:{port}/db/{schema}/foerderschwerpunkte/create"
     

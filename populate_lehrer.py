@@ -14,6 +14,7 @@ from typing import Iterable, List, Set, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import beginn_historie, bezugsdatum
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -52,9 +53,8 @@ def random_phone() -> str:
     return f"012345-{RAND.randint(100000, 999999)}"
 
 
-def random_birthdate() -> str:
+def random_birthdate(today: date) -> str:
     # Age between 30 and 60 years
-    today = date.today()
     min_days = 30 * 365
     max_days = 60 * 365
     delta_days = RAND.randint(min_days, max_days)
@@ -221,9 +221,9 @@ def populate_lehrer(config, count: int | None = None) -> Tuple[int, int]:
     created = 0
     failed = 0
     
-    # Today - 2 years for Zugangsdatum
-    today = date.today()
-    zugangsdatum = (today - timedelta(days=730)).isoformat()
+    # Zugangsdatum: 2 Jahre vor dem Bezugsdatum, spätestens zu Beginn der Historie
+    today = bezugsdatum(config)
+    zugangsdatum = min(today - timedelta(days=730), beginn_historie(config)).isoformat()
 
     for idx in range(1, total + 1):
         geschlecht = genders[idx - 1]
@@ -231,7 +231,7 @@ def populate_lehrer(config, count: int | None = None) -> Tuple[int, int]:
         vorname = RAND.choice(vornamen_m if is_male else vornamen_w)
         nachname = RAND.choice(nachnamen)
         kuerzel = make_kuerzel(nachname, existing_kuerzel)
-        geburtsdatum = random_birthdate()
+        geburtsdatum = random_birthdate(today)
 
         email_local = f"{slugify_mail_part(vorname)}.{slugify_mail_part(nachname)}"
 

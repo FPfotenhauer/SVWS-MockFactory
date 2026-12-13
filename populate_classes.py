@@ -5,18 +5,28 @@ Classes are created based on:
 - anzahlschueler from config.json (divided by 25 students per class)
 - schulform from /db/{schema}/schule/stammdaten
 - klassenstruktur.json template for grade levels per schulform group
+
+With "zeitraum" in config.json the classes are created for every section from the start
+of the history to the target section, linked by predecessor and follow class (05a -> 06a).
 """
 
 import json
+import random
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import lies_zeitraum
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+
+CLASSES_PER_STUDENT = 25
+OBERSTUFE = {'EF', 'Q1', 'Q2'}
+CACHE_FILE = Path(__file__).parent / '.klassen_cache.json'
+HISTORY_CACHE_FILE = Path(__file__).parent / '.klassen_historie_cache.json'
 
 
 def load_klassenstruktur() -> dict:
@@ -117,332 +127,223 @@ def map_jahrgang_id(kuerzel: str, jahrgaenge: List[dict]) -> int:
     return 0
 
 
+def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl_schueler: int) -> List[dict]:
+    """
+    The classes of one school year. Every section gets the same set of classes.
+
+    'folge' is the kuerzel of the class the students move to in the next school year.
+    """
+    template = group.get('jahrgaenge', [])
+    # Alle Jahrgänge bekommen gleich viele Parallelklassen, Oberstufe (EF/Q1/Q2) je eine
+    per_jahrgang = max(1, int(anzahl_schueler / len(template) // CLASSES_PER_STUDENT))
+
+    def is_single(kuerzel):
+        return schulform in ['GY', 'GE', 'HI'] and kuerzel in OBERSTUFE
+
+    def class_kuerzel(jg, index):
+        if is_single(jg['kuerzel']):
+            return jg['kuerzel']
+        return f"{jg.get('prefix', '')}{jg['kuerzel']}{generate_class_suffix(index)}"
+
+    plan = []
+    for position, jg in enumerate(template):
+        jg_id = map_jahrgang_id(jg['kuerzel'], jahrgaenge)
+        if jg_id == 0:
+            print(f"⚠️  Jahrgang '{jg['kuerzel']}' nicht in API gefunden, überspringe")
+            continue
+        nachfolger = template[position + 1] if position + 1 < len(template) else None
+        single = is_single(jg['kuerzel'])
+        for index in range(1 if single else per_jahrgang):
+            kuerzel = class_kuerzel(jg, index)
+            plan.append({
+                'kuerzel': kuerzel,
+                'idJahrgang': jg_id,
+                'parallelitaet': 'A' if single else generate_class_suffix(index)[0].upper(),
+                'beschreibung': f"Jahrgang {jg['kuerzel']}" if single else f"Klasse {kuerzel}",
+                'sortierung': len(plan) + 1,
+                'folge': class_kuerzel(nachfolger, index) if nachfolger else None,
+            })
+    return plan
+
+
+def class_payload(schulform: str, spec: dict, id_abschnitt: int, id_vorgaenger: Optional[int]) -> dict:
+    payload = {
+        'idSchuljahresabschnitt': id_abschnitt,
+        'kuerzel': spec['kuerzel'],
+        'idJahrgang': spec['idJahrgang'],
+        'parallelitaet': spec['parallelitaet'],
+        'sortierung': spec['sortierung'],
+        'beschreibung': spec['beschreibung'],
+        'idAllgemeinbildendOrganisationsform': 3001001,  # Standard value
+        'idKlassenart': 7002,  # Standard Klassenart
+    }
+    # For certain Schulformen the API may reject a fixed idSchulgliederung,
+    # omitting the field lets the server pick a valid default.
+    if schulform not in ['H', 'SK', 'R', 'SR', 'S']:
+        payload['idSchulgliederung'] = 0
+    if id_vorgaenger is not None:
+        payload['idVorgaengerklasse'] = id_vorgaenger
+    return payload
+
+
+def target_sections(config, stammdaten: dict) -> List[dict]:
+    """
+    The sections that get classes, oldest first: the current one, or with "zeitraum"
+    everything from the start of the history to the target section.
+
+    Raises:
+        ValueError: if the database does not match "zeitraum"
+    """
+    current = stammdaten.get('idSchuljahresabschnitt')
+    zeitraum = lies_zeitraum(config)
+    if zeitraum is None:
+        return [a for a in stammdaten.get('abschnitte', []) if a['id'] == current]
+
+    by_key = {(a['schuljahr'], a['abschnitt']): a for a in stammdaten.get('abschnitte', [])}
+    keys = sorted(k for k in by_key if zeitraum.start <= k <= zeitraum.ziel)
+    expected = zeitraum.jahre_zurueck * 2 + zeitraum.abschnitt
+    if len(keys) != expected or by_key[keys[-1]]['id'] != current:
+        raise ValueError('Die Datenbank passt nicht zu "zeitraum" aus der config.json. '
+                         'Bitte zuerst --init-db bzw. --setup ausführen.')
+    return [by_key[k] for k in keys]
+
+
+def save_json(path: Path, data) -> None:
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+
+
 def populate_classes(config) -> Tuple[int, int]:
     """
     Create classes for the school based on anzahlschueler and schulform.
-    
+
     Args:
         config: Configuration dictionary with database settings
-        
+
     Returns:
         Tuple of (created_count, failed_count)
     """
     print("\n=== Befülle K_Klassen mit dynamisch generierten Klassen ===\n")
-    
-    # Load class structure template
+
     struktur = load_klassenstruktur()
-    
-    # Fetch school master data
+
     print("Lade Schulstammdaten...")
     try:
         stammdaten = fetch_stammdaten(config)
     except Exception as e:
         print(f"❌ Fehler beim Laden der Stammdaten: {e}")
         return 0, 1
-    
+
     schulform = stammdaten.get('schulform')
-    id_schuljahresabschnitt = stammdaten.get('idSchuljahresabschnitt')
-    
     if not schulform:
         print("❌ Keine Schulform in Stammdaten gefunden")
         return 0, 1
-    
-    if not id_schuljahresabschnitt:
-        print("❌ Kein idSchuljahresabschnitt in Stammdaten gefunden")
-        return 0, 1
-    
     print(f"Schulform: {schulform}")
-    print(f"idSchuljahresabschnitt: {id_schuljahresabschnitt}")
-    
+
     # Check if BK/SB (requires Fachklassen data)
     if schulform in ['BK', 'SB']:
         print(f"⚠️  Schulform '{schulform}' benötigt Fachklassen-Konfiguration in der Datenbank")
         print("   Klassen-Erstellung für BK/SB wird übersprungen")
         return 0, 0
-    
-    # Find matching schulform group
+
     group = find_schulform_group(schulform, struktur)
     if not group:
         print(f"❌ Keine passende Klassenstruktur für Schulform '{schulform}' gefunden")
         return 0, 1
-    
     print(f"Gefundene Gruppe: {group['name']}")
-    
-    # Fetch available Jahrgaenge from API
+
+    try:
+        sections = target_sections(config, stammdaten)
+    except ValueError as e:
+        print(f"❌ {e}")
+        return 0, 1
+    if not sections:
+        print("❌ Kein aktueller Schuljahresabschnitt in Stammdaten gefunden")
+        return 0, 1
+
     print("Lade Jahrgänge...")
     try:
         jahrgaenge = fetch_jahrgaenge(config)
     except Exception as e:
         print(f"❌ Fehler beim Laden der Jahrgänge: {e}")
         return 0, 1
-    
-    # Calculate number of classes needed
+
     db = config['database']
     anzahl_schueler = db.get('anzahlschueler', 200)
-    classes_per_student = 25
-    total_classes = max(1, anzahl_schueler // classes_per_student)
-    
+    plan = build_class_plan(schulform, group, jahrgaenge, anzahl_schueler)
     print(f"Anzahl Schüler: {anzahl_schueler}")
-    print(f"Benötigte Klassen: {total_classes} (à ~{classes_per_student} Schüler)")
-    
-    # Get jahrgaenge from template
-    template_jahrgaenge = group.get('jahrgaenge', [])
-    num_jahrgaenge = len(template_jahrgaenge)
-    
-    if num_jahrgaenge == 0:
-        print(f"❌ Keine Jahrgänge in Template für Gruppe '{group['name']}'")
-        return 0, 1
-    
-    # Check if this is GY/GE/HI (with Oberstufe)
-    is_oberstufe_schulform = schulform in ['GY', 'GE', 'HI']
-    oberstufe_jahrgaenge = {'EF', 'Q1', 'Q2'}
-    
-    # Separate regular jahrgaenge from Oberstufe jahrgaenge
-    regular_jahrgaenge = []
-    oberstufe_jg = []
-    
-    for jg in template_jahrgaenge:
-        if jg.get('kuerzel') in oberstufe_jahrgaenge and is_oberstufe_schulform:
-            oberstufe_jg.append(jg)
-        else:
-            regular_jahrgaenge.append(jg)
-    
-    # Calculate classes distribution
-    # For Oberstufe (EF/Q1/Q2): Always 1 class per grade (containing all students from that year)
-    # For regular grades: Distribute classes evenly based on students per grade
-    
-    # Calculate students per grade (all grades get equal students)
-    students_per_grade = anzahl_schueler / num_jahrgaenge
-    
-    # For regular jahrgaenge: calculate how many parallel classes needed
-    num_regular_jahrgaenge = len(regular_jahrgaenge)
-    
-    if num_regular_jahrgaenge > 0:
-        # Each regular grade gets students_per_grade / 25 classes
-        classes_per_jahrgang = max(1, int(students_per_grade // classes_per_student))
-        # Calculate total regular classes needed
-        total_regular_classes = classes_per_jahrgang * num_regular_jahrgaenge
-        # Distribute remainder classes to first jahrgaenge
-        remainder_students = int(anzahl_schueler - (students_per_grade * num_jahrgaenge))
-        remainder = max(0, remainder_students // classes_per_student)
-    else:
-        classes_per_jahrgang = 0
-        remainder = 0
-    
-    print(f"Jahrgänge: {num_jahrgaenge}")
-    print(f"Schüler pro Jahrgang: ~{int(students_per_grade)}")
-    if is_oberstufe_schulform and oberstufe_jg:
-        print(f"Klassen pro Jahrgang (Sek I): ~{classes_per_jahrgang}")
-        print(f"Klassen pro Jahrgang (Oberstufe): 1 (alle ~{int(students_per_grade)} Schüler des Jahrgangs)")
-    else:
-        print(f"Klassen pro Jahrgang: ~{classes_per_jahrgang}")
-    print()
-    
-    # Prepare API request
-    url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}/klassen/create"
-    auth = HTTPBasicAuth(db['username'], db['password'])
-    
-    print(f"URL: {url}\n")
-    
-    # For certain Schulformen (H, SK, R, SR, S), the API may reject a fixed idSchulgliederung.
-    # In those cases, omit the field to let the server pick a valid default.
-    omit_schulgliederung = schulform in ['H', 'SK', 'R', 'SR', 'S']
-    
+    print(f"Klassen je Abschnitt: {len(plan)}, Abschnitte: {len(sections)}\n")
+
+    base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}/klassen"
+    session = requests.Session()
+    session.auth = HTTPBasicAuth(db['username'], db['password'])
+    session.verify = False
+
+    def send(method: str, url: str, payload: dict, label: str) -> Optional[requests.Response]:
+        try:
+            resp = session.request(method, url, json=payload, timeout=20)
+        except requests.exceptions.RequestException as exc:
+            print(f"  {label}: ❌ Fehler: {exc}")
+            return None
+        if resp.status_code not in (200, 201, 204):
+            print(f"  {label}: ❌ HTTP {resp.status_code} - {resp.text[:120]}")
+            return None
+        return resp
+
     created = 0
     failed = 0
-    created_classes = []  # Track created class IDs and kuerzels
-    sortierung = 1  # Global sorting counter for all classes
-    
-    # Create classes for regular jahrgaenge (non-Oberstufe)
-    for jg_idx, jg_template in enumerate(regular_jahrgaenge):
-        jg_kuerzel = jg_template.get('kuerzel')
-        jg_beschreibung = jg_template.get('beschreibung', f"Jahrgang {jg_kuerzel}")
-        jg_prefix = jg_template.get('prefix', '')  # For BK classes
-        
-        # Map to API Jahrgang ID
-        jg_id = map_jahrgang_id(jg_kuerzel, jahrgaenge)
-        if jg_id == 0:
-            print(f"⚠️  Jahrgang '{jg_kuerzel}' nicht in API gefunden, überspringe")
-            continue
-        
-        # Distribute extra classes to first jahrgaenge
-        num_classes_this_jg = classes_per_jahrgang
-        if jg_idx < remainder:
-            num_classes_this_jg += 1
-        
-        print(f"Jahrgang {jg_kuerzel} (ID {jg_id}): {num_classes_this_jg} Klassen")
-        
-        # Create classes for this jahrgang
-        for class_idx in range(num_classes_this_jg):
-            suffix = generate_class_suffix(class_idx)
-            parallelitaet = suffix[0].upper()  # First letter uppercase
-            
-            if jg_prefix:
-                kuerzel = f"{jg_prefix}{jg_kuerzel}{suffix}"
-            else:
-                kuerzel = f"{jg_kuerzel}{suffix}"
-            
-            beschreibung = f"Klasse {kuerzel}"
-            
-            # Set fields based on Schulform
-            # BK/SB (vocational schools) use different organizational form and klassenart
-            if schulform in ['BK', 'SB']:
-                payload = {
-                    'idSchuljahresabschnitt': id_schuljahresabschnitt,
-                    'kuerzel': kuerzel,
-                    'idJahrgang': jg_id,
-                    'parallelitaet': parallelitaet,
-                    'sortierung': sortierung,
-                    'beschreibung': beschreibung,
-                    'idBerufsbildendOrganisationsform': 1005000,  # Vocational organization form
-                    'idKlassenart': 7001,  # Vocational class type
-                    'idSchulgliederung': 1001000,  # BK Schulgliederung
-                }
-            else:
-                # General education schools
-                payload = {
-                    'idSchuljahresabschnitt': id_schuljahresabschnitt,
-                    'kuerzel': kuerzel,
-                    'idJahrgang': jg_id,
-                    'parallelitaet': parallelitaet,
-                    'sortierung': sortierung,
-                    'beschreibung': beschreibung,
-                    'idAllgemeinbildendOrganisationsform': 3001001,  # Standard value
-                    'idKlassenart': 7002,  # Standard Klassenart
-                }
-                if not omit_schulgliederung:
-                    payload['idSchulgliederung'] = 0
-            
-            sortierung += 1  # Increment for next class
-            
-            try:
-                resp = requests.post(
-                    url,
-                    json=payload,
-                    auth=auth,
-                    verify=False,
-                    timeout=20,
-                )
-                
-                if resp.status_code in (200, 201):
-                    created += 1
-                    # Save created class info
-                    try:
-                        response_data = resp.json()
-                        class_id = response_data.get('id')
-                        if class_id:
-                            created_classes.append({'id': class_id, 'kuerzel': kuerzel})
-                    except Exception:
-                        pass
-                    print(f"  [{created}/{total_classes}] {kuerzel}: ✓ (HTTP {resp.status_code})")
-                else:
-                    try:
-                        err = resp.json().get('message', resp.text)
-                    except Exception:
-                        err = resp.text
-                    failed += 1
-                    print(f"  [{created + failed}/{total_classes}] {kuerzel}: ❌ HTTP {resp.status_code} - {err[:120]}")
-            
-            except requests.exceptions.RequestException as exc:
+    history = []
+    previous: Optional[dict] = None
+
+    for section in sections:
+        name = f"{section['schuljahr']}/{section['abschnitt']}"
+        new_year = previous is not None and previous['schuljahr'] != section['schuljahr']
+        # Klassen des vorigen Abschnitts -> Kürzel der Klasse, in die sie jetzt übergehen
+        successors = {
+            c['id']: c['folge'] if new_year else c['kuerzel']
+            for c in (previous['klassen'] if previous else [])
+        }
+        klassen = []
+        for spec in plan:
+            candidates = [id_ for id_, kuerzel in successors.items() if kuerzel == spec['kuerzel']]
+            # Bei mehreren Vorgängern (10a, 10b -> EF) bleibt das Feld leer
+            id_vorgaenger = candidates[0] if len(candidates) == 1 else None
+            label = f"{name} {spec['kuerzel']}"
+            resp = send('POST', f'{base_url}/create',
+                        class_payload(schulform, spec, section['id'], id_vorgaenger), label)
+            if resp is None:
                 failed += 1
-                print(f"  [{created + failed}/{total_classes}] {kuerzel}: ❌ Fehler: {exc}")
-        
-        print()  # Blank line between jahrgaenge
-    
-    # Create Oberstufe classes (EF, Q1, Q2) - always 1 class per jahrgang, no suffix
-    for jg_template in oberstufe_jg:
-        jg_kuerzel = jg_template.get('kuerzel')
-        jg_beschreibung = jg_template.get('beschreibung', f"Jahrgang {jg_kuerzel}")
-        
-        # Map to API Jahrgang ID
-        jg_id = map_jahrgang_id(jg_kuerzel, jahrgaenge)
-        if jg_id == 0:
-            print(f"⚠️  Jahrgang '{jg_kuerzel}' nicht in API gefunden, überspringe")
-            continue
-        
-        print(f"Jahrgang {jg_kuerzel} (ID {jg_id}): 1 Klasse (Oberstufe, alle Schüler)")
-        
-        # Create single class without suffix (or just use the kuerzel as-is)
-        kuerzel = jg_kuerzel
-        parallelitaet = 'A'  # Standard for single Oberstufe class
-        beschreibung = f"Jahrgang {jg_kuerzel}"
-        
-        # Set fields based on Schulform
-        if schulform in ['BK', 'SB']:
-            payload = {
-                'idSchuljahresabschnitt': id_schuljahresabschnitt,
-                'kuerzel': kuerzel,
-                'idJahrgang': jg_id,
-                'parallelitaet': parallelitaet,
-                'sortierung': sortierung,
-                'beschreibung': beschreibung,
-                'idBerufsbildendOrganisationsform': 1005000,
-                'idKlassenart': 7001,
-                'idSchulgliederung': 1001000,
+                continue
+            created += 1
+            klasse = {
+                'id': resp.json()['id'],
+                'kuerzel': spec['kuerzel'],
+                'idJahrgang': spec['idJahrgang'],
+                'folge': spec['folge'],
+                'idVorgaengerklasse': id_vorgaenger,
             }
-        else:
-            payload = {
-                'idSchuljahresabschnitt': id_schuljahresabschnitt,
-                'kuerzel': kuerzel,
-                'idJahrgang': jg_id,
-                'parallelitaet': parallelitaet,
-                'sortierung': sortierung,
-                'beschreibung': beschreibung,
-                'idAllgemeinbildendOrganisationsform': 3001001,
-                'idKlassenart': 7002,
-            }
-            if not omit_schulgliederung:
-                payload['idSchulgliederung'] = 0
-        
-        sortierung += 1  # Increment for next class
-        
-        try:
-            resp = requests.post(
-                url,
-                json=payload,
-                auth=auth,
-                verify=False,
-                timeout=20,
-            )
-            
-            if resp.status_code in (200, 201):
-                created += 1
-                # Save created class info
-                try:
-                    response_data = resp.json()
-                    class_id = response_data.get('id')
-                    if class_id:
-                        created_classes.append({'id': class_id, 'kuerzel': kuerzel})
-                except Exception:
-                    pass
-                print(f"  [{created}/{total_classes}] {kuerzel}: ✓ (HTTP {resp.status_code})")
-            else:
-                try:
-                    err = resp.json().get('message', resp.text)
-                except Exception:
-                    err = resp.text
-                failed += 1
-                print(f"  [{created + failed}/{total_classes}] {kuerzel}: ❌ HTTP {resp.status_code} - {err[:120]}")
-        
-        except requests.exceptions.RequestException as exc:
-            failed += 1
-            print(f"  [{created + failed}/{total_classes}] {kuerzel}: ❌ Fehler: {exc}")
-        
-        print()  # Blank line between jahrgaenge
-    
+            klassen.append(klasse)
+            for id_, kuerzel in successors.items():
+                if kuerzel == spec['kuerzel']:
+                    if send('PATCH', f'{base_url}/{id_}', {'idFolgeklasse': klasse['id']},
+                            f"{label} als Folgeklasse") is None:
+                        failed += 1
+
+        previous = {'id': section['id'], 'schuljahr': section['schuljahr'],
+                    'abschnitt': section['abschnitt'], 'klassen': klassen}
+        history.append(previous)
+        print(f"Abschnitt {name}: {len(klassen)} Klassen")
+
     print(f"\nErgebnis: {created} erfolgreich, {failed} fehlgeschlagen")
     if failed == 0:
         print("✓ Alle Klassen erfolgreich erstellt!")
-    else:
-        print(f"⚠️  {failed} Klassen konnten nicht erstellt werden")
-    
-    # Save created classes to cache file for assign_class_leaders
-    if created_classes:
-        cache_file = Path(__file__).parent / '.klassen_cache.json'
-        with open(cache_file, 'w', encoding='utf-8') as f:
-            json.dump(created_classes, f, indent=2, ensure_ascii=False)
-        print(f"\n💾 {len(created_classes)} Klassen-IDs in Cache gespeichert")
-    
+
+    if created:
+        # .klassen_cache.json enthält nur die Klassen des aktuellen Abschnitts
+        save_json(CACHE_FILE, [{'id': c['id'], 'kuerzel': c['kuerzel']} for c in history[-1]['klassen']])
+        save_json(HISTORY_CACHE_FILE, history)
+        print(f"\n💾 Klassen-IDs in Cache gespeichert")
+
     return created, failed
 
 
@@ -483,182 +384,82 @@ def fetch_all_teachers(config) -> List[dict]:
 
 def assign_class_leaders(config) -> Tuple[int, int]:
     """
-    Assign 2 random teachers (Klassenleitungen) to each class.
-    Ensures each teacher has max 2 class assignments.
-    Uses .klassen_cache.json from populate_classes().
-    
+    Assign 2 teachers (Klassenleitungen) to each class, section by section.
+    A class keeps the leaders of its predecessor, so they move from 05a to 06a.
+    Uses .klassen_historie_cache.json from populate_classes().
+
     Args:
         config: Configuration dictionary with database settings
-        
+
     Returns:
         Tuple of (assigned_count, failed_count)
     """
-    import random
-    
     print("\n=== Weise Klassenleitungen zu (2 Lehrer pro Klasse) ===\n")
-    
-    # Load classes from cache
-    cache_file = Path(__file__).parent / '.klassen_cache.json'
-    if not cache_file.exists():
-        print(f"❌ Cache-Datei nicht gefunden: {cache_file}")
+
+    if not HISTORY_CACHE_FILE.exists():
+        print(f"❌ Cache-Datei nicht gefunden: {HISTORY_CACHE_FILE}")
         print("   Bitte zuerst populate_classes() ausführen!")
         return 0, 1
-    
-    with open(cache_file, 'r', encoding='utf-8') as f:
-        classes = json.load(f)
-    
-    print(f"Lade {len(classes)} Klassen aus Cache...")
-    
-    # Fetch all teachers
+    with open(HISTORY_CACHE_FILE, 'r', encoding='utf-8') as f:
+        history = json.load(f)
+
     print("Lade alle Lehrkräfte...")
     try:
-        teachers = fetch_all_teachers(config)
+        teacher_ids = [t['id'] for t in fetch_all_teachers(config)]
     except Exception as e:
         print(f"❌ Fehler beim Laden der Lehrkräfte: {e}")
         return 0, 1
-    
-    if not classes:
-        print("⚠️  Keine Klassen gefunden")
-        return 0, 0
-    
-    if not teachers:
+    if not teacher_ids:
         print("❌ Keine Lehrkräfte gefunden")
         return 0, 1
-    
-    num_classes = len(classes)
-    num_teachers = len(teachers)
-    
-    print(f"Gefunden: {num_classes} Klassen, {num_teachers} Lehrkräfte")
-    print(f"⚠️  HINWEIS: Das Backend scheint ein Problem mit der Persistierung von Klassenleitungen zu haben.")
-    print(f"   Versuche alternative Methoden...\n")
-    
-    # Check if we have enough teachers (need 2 per class, max 2 classes per teacher)
-    min_teachers_needed = num_classes  # At minimum 1 per class if doubled
-    if num_teachers < min_teachers_needed:
-        print(f"⚠️  Warnung: Nur {num_teachers} Lehrkräfte für {num_classes} Klassen")
-        print(f"   (Optimal wären mindestens {min_teachers_needed} Lehrkräfte)")
-    
-    print()
-    
-    # Track teacher assignments (teacher_id -> count)
-    teacher_assignments = {t['id']: 0 for t in teachers}
-    teacher_ids = [t['id'] for t in teachers]
-    
+
+    num_classes = max((len(s['klassen']) for s in history), default=0)
+    if len(teacher_ids) < num_classes:
+        print(f"⚠️  Warnung: Nur {len(teacher_ids)} Lehrkräfte für {num_classes} Klassen")
+
     db = config['database']
     url_base = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}/klassen"
-    auth = HTTPBasicAuth(db['username'], db['password'])
-    
+    session = requests.Session()
+    session.auth = HTTPBasicAuth(db['username'], db['password'])
+    session.verify = False
+
     assigned = 0
     failed = 0
-    skipped_problematic = 0  # Track classes where assignment fails
-    
-    for idx, klasse in enumerate(classes, start=1):
-        klasse_id = klasse.get('id')
-        klasse_kuerzel = klasse.get('kuerzel', '?')
-        
-        if not klasse_id:
-            print(f"[{idx}/{num_classes}] {klasse_kuerzel}: ⚠️  Keine ID, übersprungen")
-            failed += 1
-            continue
-        
-        # Find available teachers (those with < 2 assignments)
-        available = [tid for tid in teacher_ids if teacher_assignments[tid] < 2]
-        
-        if len(available) < 2:
-            # Not enough available teachers, use any teachers
-            available = teacher_ids
-        
-        # Pick 2 random teachers
-        if len(available) >= 2:
-            selected = random.sample(available, 2)
-        else:
-            # Fallback: pick what we have and duplicate if necessary
-            selected = available + random.sample(teacher_ids, max(0, 2 - len(available)))
-        
-        # Update assignment counts (optimistic)
-        for tid in selected:
-            teacher_assignments[tid] += 1
-        
-        # Try PATCH with formatted payload (previous issue was format)
-        # Multiple format attempts to work around backend issues
-        payload_variants = [
-            {'klassenLeitungen': selected},  # Direct list
-            {'klassenLeitungen': [{'id': x} for x in selected]},  # Objects with id
-        ]
-        
-        url = f"{url_base}/{klasse_id}"
-        success = False
-        last_error = None
-        
-        for variant_idx, payload in enumerate(payload_variants):
+    leaders = {}  # Klassen-ID -> Lehrer-IDs
+
+    for section in history:
+        load = {t: 0 for t in teacher_ids}
+        # Erst die mitwandernden Leitungen zählen, dann die freien Klassen verteilen
+        for klasse in section['klassen']:
+            inherited = leaders.get(klasse.get('idVorgaengerklasse'))
+            if inherited:
+                leaders[klasse['id']] = inherited
+                for t in inherited:
+                    load[t] = load.get(t, 0) + 1
+        for klasse in section['klassen']:
+            if klasse['id'] not in leaders:
+                selected = sorted(teacher_ids, key=lambda t: (load[t], random.random()))[:2]
+                leaders[klasse['id']] = selected
+                for t in selected:
+                    load[t] += 1
+
+        ok = 0
+        for klasse in section['klassen']:
             try:
-                resp = requests.patch(
-                    url,
-                    json=payload,
-                    auth=auth,
-                    verify=False,
-                    timeout=20,
-                )
-                
-                if resp.status_code in (200, 204):
-                    assigned += 1
-                    print(f"[{idx}/{num_classes}] {klasse_kuerzel}: ✓ Lehrer {selected}")
-                    success = True
-                    break
-                else:
-                    try:
-                        err = resp.json().get('message', resp.text) if isinstance(resp.json(), dict) else resp.text
-                    except:
-                        err = resp.text
-                    last_error = err
-                    # Don't break - try next variant
-                    if variant_idx < len(payload_variants) - 1:
-                        continue
-            
+                resp = session.patch(f"{url_base}/{klasse['id']}",
+                                     json={'klassenLeitungen': leaders[klasse['id']]}, timeout=20)
+                error = None if resp.status_code in (200, 204) else f"HTTP {resp.status_code} - {resp.text[:100]}"
             except requests.exceptions.RequestException as exc:
-                last_error = str(exc)
-                if variant_idx < len(payload_variants) - 1:
-                    continue
-        
-        if not success:
-            # Rollback teacher assignments for this class
-            for tid in selected:
-                teacher_assignments[tid] = max(0, teacher_assignments[tid] - 1)
-            
-            failed += 1
-            skipped_problematic += 1
-            print(f"[{idx}/{num_classes}] {klasse_kuerzel}: ❌ HTTP {resp.status_code if 'resp' in locals() else '?'} - {last_error[:100]}")
-            
-            # After first failure, inform user
-            if skipped_problematic == 1:
-                print(f"   ℹ️  Backend-Problem erkannt. Versuche zu diagnostizieren...")
-    
-    # Statistics
+                error = str(exc)
+            if error:
+                failed += 1
+                print(f"  {klasse['kuerzel']}: ❌ {error}")
+            else:
+                ok += 1
+        assigned += ok
+        print(f"Abschnitt {section['schuljahr']}/{section['abschnitt']}: {ok} Klassenleitungen zugewiesen")
+
     print(f"\nErgebnis: {assigned} erfolgreich, {failed} fehlgeschlagen")
-    
-    # Show teacher assignment distribution
-    assignments_dist = {}
-    for count in teacher_assignments.values():
-        assignments_dist[count] = assignments_dist.get(count, 0) + 1
-    
-    print("\nLehrer-Verteilung:")
-    for count in sorted(assignments_dist.keys()):
-        print(f"  {assignments_dist[count]} Lehrkräfte mit {count} Klassen")
-    
-    if failed > 0:
-        print(f"\n⚠️  {failed} Zuweisungen fehlgeschlagen")
-        print("   Mögliche Ursachen:")
-        print("   1. Backend-Bug beim Persistieren von Klassenleitungen")
-        print("   2. Datenbank-Fehler oder fehlende Tabellen")
-        print("   3. Invalidate Teacher-IDs")
-        print("\n   Empfehlungen:")
-        print("   - Prüfen Sie die SVWS-Server-Logs für Details")
-        print("   - Stellen Sie sicher, dass die Datenbank korrekt initialisiert ist")
-        print("   - Versuchen Sie ein Datenbank-Backup/Restore")
-    
-    if assigned == num_classes:
-        print("\n✓ Alle Klassenleitungen erfolgreich zugewiesen!")
-    
     return assigned, failed
 
 

@@ -122,6 +122,31 @@ Zusätzliche optionale Tuning-Parameter:
 - **company_assignment_endpoint**: Erzwingt einen einzelnen Endpoint-Template-Pfad für Schüler-Betriebszuordnung
 - **company_assignment_endpoints**: Priorisierte Liste von Endpoint-Template-Pfaden für den Endpunkt-Preflight
 
+### Zeitraum der Datenbank (optional)
+
+```json
+"zeitraum": {
+  "schuljahr": 2025,
+  "abschnitt": 1,
+  "jahreZurueck": 4
+}
+```
+
+Der Block steht in der `config.json` neben `database` und `schooldata`.
+
+- **schuljahr** / **abschnitt**: Stand der Datenbank, also der aktuelle Schuljahresabschnitt der Schule (2025 / 1 = 1. Halbjahr 2025/26). `abschnitt` ist optional (Standard: 1)
+- **jahreZurueck**: Anzahl der Schuljahre davor, jeweils ab dem 1. Halbjahr (Standard: 0, höchstens 20)
+
+Der Server initialisiert immer im aktuellen Abschnitt. Direkt danach (`--init-db`, `--setup`, `--full-setup`) legt die MockFactory die fehlenden Abschnitte an und schaltet auf den Zielabschnitt um. Alter, Aufnahme-, Zuzugs- und Vertragsdaten sowie die Förderschwerpunkte richten sich dann nach diesem Stand: Liegt das heutige Datum nicht im Zielabschnitt, gilt der 1. Oktober bzw. 1. April.
+
+Beachte:
+- Angelegte Abschnitte lassen sich nicht wieder löschen. Liegt das Ziel vor dem aktuellen Jahr, bleiben die späteren Abschnitte leer stehen.
+- Den Block vor der Initialisierung setzen und für die weiteren Befüllungsschritte unverändert lassen.
+- `--populate-classes` legt die Klassen in allen Abschnitten vom Beginn der Historie bis zum Ziel an (siehe [Klassen erstellen](#klassen-erstellen-dynamisch)).
+- Schüler, Laufbahnen und Noten entstehen bisher nur im Zielabschnitt.
+
+Ohne `zeitraum` bleibt die Datenbank im Abschnitt des Init, und es gilt das heutige Datum.
+
 ## Sicherheit
 
 ⚠️ **Wichtig**: Die `config.json` enthält sensitive Anmeldedaten und sollte **niemals** in die Versionskontrolle committed werden.
@@ -371,7 +396,7 @@ Das Programm generiert für jede Lehrkraft:
 - **personalaktennummer**: PA + 8-stellige Zufallszahl
 - **lbvPersonalnummer**: LB + 8-stellige Zufallszahl
 - **lbvVerguetungsschluessel**: 'A' (fest)
-- **zugangsdatum**: Heute - 2 Jahre
+- **zugangsdatum**: Bezugsdatum - 2 Jahre, spätestens der Beginn der Historie (siehe `zeitraum`)
 - **zugangsgrund**: 'NEU' (fest)
 
 **Workflow**: `populate_lehrer.py` speichert bei der Erstellung Lehrkräfte-Daten in `.lehrer_cache.json`. `patch_lehrer_personaldaten.py` liest diese Cache-Datei und ergänzt die Personaldaten via PATCH. Die Cache-Datei wird ignoriert (`.gitignore`).
@@ -417,14 +442,19 @@ Das Programm generiert Klassen dynamisch:
 
 **Klassenleitungen**:
 - 2 Lehrer pro Klasse (automatisch zugewiesen)
-- Tracking: Max. 2 Klassen pro Lehrer bevorzugt
-- Fallback: Bei Lehrermangel werden Lehrer auch für mehr Klassen eingeteilt (mit Warnung)
+- Verteilt werden je Abschnitt die Lehrkräfte mit den wenigsten Klassen; bei Lehrermangel mehr als 2 pro Lehrkraft (mit Warnung)
+- Mit `zeitraum` wandert die Leitung mit der Klasse in den nächsten Abschnitt
+
+**Historie** (mit `zeitraum`):
+- Jeder Abschnitt vom Beginn der Historie bis zum Ziel bekommt dieselben Klassen
+- Zwischen den Halbjahren ist die Vorgängerklasse die Klasse mit gleichem Kürzel, zum Schuljahreswechsel die Klasse darunter (05a → 06a); die Folgeklasse wird entsprechend gesetzt
+- Gehen mehrere Klassen in eine Oberstufenklasse über (10a, 10b → EF), hat diese keine Vorgängerklasse und bekommt neue Klassenleitungen
 
 **Spezielle API-Anforderungen**:
 - Schulformen H/SK/R/SR/S: `idSchulgliederung` wird weggelassen (API-Validierung)
 - Schulformen BK/SB: Benötigen `idBerufsbildendOrganisationsform` und `idFachklasse` (derzeit übersprungen)
 
-**Cache**: Speichert erstellte Klassen-IDs in `.klassen_cache.json` für Klassenleiterzuweisung. Die Cache-Datei wird ignoriert (`.gitignore`).
+**Cache**: `.klassen_cache.json` enthält die Klassen des aktuellen Abschnitts, `.klassen_historie_cache.json` die Klassen aller Abschnitte (für die Klassenleitungen). Beide Dateien werden ignoriert (`.gitignore`).
 
 
 3. Verwendet deutsche Kindergartennamen (z.B. "Kita Sonnenschein", "Kindergarten Regenbogen")

@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import bezugsdatum
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -504,10 +505,10 @@ def random_verkehrssprache_id() -> Optional[int]:
     return _VERKEHRSSPRACHE_DEU_ID
 
 
-def parse_birth_year(geburtsdatum: Optional[str]) -> int:
+def parse_birth_year(geburtsdatum: Optional[str], stichtag: date) -> int:
     if isinstance(geburtsdatum, str) and len(geburtsdatum) >= 4 and geburtsdatum[:4].isdigit():
         return int(geburtsdatum[:4])
-    return date.today().year - 10
+    return stichtag.year - 10
 
 
 def bool_with_probability(prob_true: float) -> bool:
@@ -544,7 +545,7 @@ def pick_status() -> int:
     return 2
 
 
-def is_full_age(geburtsdatum: Optional[str]) -> bool:
+def is_full_age(geburtsdatum: Optional[str], stichtag: date) -> bool:
     if not isinstance(geburtsdatum, str) or len(geburtsdatum) < 10:
         return False
     try:
@@ -552,8 +553,7 @@ def is_full_age(geburtsdatum: Optional[str]) -> bool:
         month = int(geburtsdatum[5:7])
         day = int(geburtsdatum[8:10])
         birth = date(year, month, day)
-        today = date.today()
-        age = today.year - birth.year - ((today.month, today.day) < (birth.month, birth.day))
+        age = stichtag.year - birth.year - ((stichtag.month, stichtag.day) < (birth.month, birth.day))
         return age >= 18
     except Exception:
         return False
@@ -585,6 +585,7 @@ def build_payload_entry(
     postal_miss_stats: Dict[str, int],
     switched_postal_stats: Dict[str, int],
     used_email_locals: set,
+    stichtag: date,
 ) -> Optional[dict]:
     schueler_id = schueler.get('id')
     if not isinstance(schueler_id, int):
@@ -697,13 +698,13 @@ def build_payload_entry(
         street_source_stats['csv_fallback'] = street_source_stats.get('csv_fallback', 0) + 1
 
     geburtsdatum = schueler.get('geburtsdatum')
-    birth_year = parse_birth_year(geburtsdatum)
+    birth_year = parse_birth_year(geburtsdatum, stichtag)
 
     hat_migrationshintergrund = bool_with_probability(0.25)
     zuzugsjahr = None
     if hat_migrationshintergrund:
-        start = min(date.today().year, birth_year + 1)
-        end = date.today().year
+        start = min(stichtag.year, birth_year + 1)
+        end = stichtag.year
         zuzugsjahr = RAND.randint(start, end) if start <= end else end
 
     # Werte sind seit dem ASD-Refactoring numerische Katalog-IDs (nicht mehr ISO-3-Codes).
@@ -767,7 +768,7 @@ def build_payload_entry(
         'haltestelleID': haltestelle_id,
         'anmeldedatum': schueler.get('anmeldedatum'),
         'aufnahmedatum': schueler.get('aufnahmedatum'),
-        'istVolljaehrig': is_full_age(geburtsdatum),
+        'istVolljaehrig': is_full_age(geburtsdatum, stichtag),
         'istSchulpflichtErfuellt': False,
         'istBerufsschulpflichtErfuellt': False,
         'hatMasernimpfnachweis': bool_with_probability(0.85),
@@ -797,6 +798,7 @@ def patch_schueler_stammdaten(config, batch_size: int = 200) -> Tuple[int, int]:
     auth = HTTPBasicAuth(db['username'], db['password'])
     base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}"
     api_session = create_api_session(auth)
+    stichtag = bezugsdatum(config)
 
     try:
         stammdaten = fetch_stammdaten(base_url, api_session)
@@ -919,6 +921,7 @@ def patch_schueler_stammdaten(config, batch_size: int = 200) -> Tuple[int, int]:
             postal_miss_stats,
             switched_postal_stats,
             used_email_locals,
+            stichtag,
         )
         if entry is not None:
             payload_all.append(entry)

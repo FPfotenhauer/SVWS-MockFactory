@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import bezugsdatum
 
 # Suppress SSL warnings for self-signed certificates
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -355,6 +356,9 @@ def load_classes(config, id_schuljahresabschnitt: int, yeargroup_id_by_kuerzel: 
 
 
 def numeric_from_text(value: str) -> Optional[int]:
+    # Die Ziffer in Q1/Q2 ist keine Jahrgangsstufe
+    if value.strip().upper() in {'EF', 'Q1', 'Q2'}:
+        return None
     digits = ''.join(ch for ch in value if ch.isdigit())
     if not digits:
         return None
@@ -654,7 +658,7 @@ def populate_schueler(
             
             print(f"ℹ️  Oberstufe-Klassen (EF/Q1/Q2) je {multiplier}x dupliziert für größere Jahrgänge\n")
 
-    today = date.today()
+    today = bezugsdatum(config)
     aufnahme_ref_date = current_schoolyear_start(today)
     divers_code = db.get('schuelerDiversGeschlechtCode', 5)
     if not isinstance(divers_code, int):

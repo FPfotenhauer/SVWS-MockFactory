@@ -194,7 +194,7 @@ def init_testschule(config):
     Returns:
         bool: True bei Erfolg, sonst False
     """
-    from init_database import init_database
+    from init_database import init_schule
 
     schulnummer = int(config['database']['schulnummer'])
     try:
@@ -214,7 +214,7 @@ def init_testschule(config):
             print(f"\nInitialisiere mit der Vorlage-Schule {template}...")
             template_config = {**config, 'database': {**config['database'], 'schulnummer': template}}
             # Die mit dem Server ausgelieferte Schuldatei kennt nicht jede Schule, dann die nächste
-            if init_database(template_config):
+            if init_schule(template_config):
                 break
         else:
             print("✗ Mit keiner Vorlage-Schule konnte initialisiert werden.")

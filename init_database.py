@@ -7,6 +7,7 @@ Handles schema creation and school initialization
 import requests
 import urllib3
 from testschule import init_testschule, is_testschule
+from zeitraum import richte_zeitraum_ein
 
 
 # Disable SSL warnings for self-signed certificates
@@ -14,6 +15,16 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 
 def init_database(config):
+    """
+    Initialize the school and set up the configured period ("zeitraum")
+
+    Returns:
+        bool: True if both steps were successful, False otherwise
+    """
+    return init_schule(config) and richte_zeitraum_ein(config)
+
+
+def init_schule(config):
     """
     Initialize the database with a school number
     

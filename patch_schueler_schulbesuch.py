@@ -18,6 +18,7 @@ from typing import Dict, List, Optional, Set, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import bezugsdatum
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -254,18 +255,18 @@ def fetch_schulbesuch(base_url: str, session: requests.Session, schueler_id: int
     return data if isinstance(data, dict) else {}
 
 
-def resolve_vorige_entlassdatum(aufnahmedatum: Optional[str]) -> str:
+def resolve_vorige_entlassdatum(aufnahmedatum: Optional[str], stichtag: date) -> str:
     year = extract_year_prefix(aufnahmedatum)
     if year is None:
-        year = 2023
+        year = stichtag.year
     return f'{year:04d}-07-31'
 
 
-def resolve_year_from_aufnahmedatum(aufnahmedatum: Optional[str]) -> int:
+def resolve_year_from_aufnahmedatum(aufnahmedatum: Optional[str], stichtag: date) -> int:
     year = extract_year_prefix(aufnahmedatum)
     if year is not None:
         return year
-    return date.today().year
+    return stichtag.year
 
 
 def resolve_sek1_erste_schulform(stammdaten: dict) -> str:
@@ -279,6 +280,7 @@ def resolve_sek1_erste_schulform(stammdaten: dict) -> str:
 
 def resolve_grundschule_einschulungsjahr(
     geburtsdatum: Optional[str],
+    stichtag: date,
     existing_einschulungsjahr: Optional[int] = None,
 ) -> int:
     geburtsjahr = extract_year_prefix(geburtsdatum)
@@ -288,7 +290,7 @@ def resolve_grundschule_einschulungsjahr(
     if existing_einschulungsjahr is not None:
         return existing_einschulungsjahr
 
-    return date.today().year - 4
+    return stichtag.year - 4
 
 
 def patch_schulbesuch(
@@ -357,6 +359,7 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
             return 0, 0, len(schueler_list)
 
         sek1_erste_schulform = resolve_sek1_erste_schulform(stammdaten)
+        stichtag = bezugsdatum(config)
 
         print('Lade Jahrgänge...')
         try:
@@ -472,10 +475,11 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
                     existing_einschulungsjahr = parse_optional_int(schulbesuch.get('einschulungsjahrGrundschule'))
 
                 grundschule_id = RAND.choice(grundschulen_ids)
-                vorige_entlassdatum = resolve_vorige_entlassdatum(schueler.get('aufnahmedatum'))
-                sek1_wechsel = resolve_year_from_aufnahmedatum(schueler.get('aufnahmedatum'))
+                vorige_entlassdatum = resolve_vorige_entlassdatum(schueler.get('aufnahmedatum'), stichtag)
+                sek1_wechsel = resolve_year_from_aufnahmedatum(schueler.get('aufnahmedatum'), stichtag)
                 grundschule_einschulungsjahr = resolve_grundschule_einschulungsjahr(
                     geburtsdatum,
+                    stichtag,
                     existing_einschulungsjahr,
                 )
 

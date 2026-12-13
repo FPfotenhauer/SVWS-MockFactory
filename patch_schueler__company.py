@@ -20,6 +20,7 @@ from typing import List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from zeitraum import bezugsdatum
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -348,8 +349,9 @@ def patch_schueler_company(config):
     db = config['database']
     auth = HTTPBasicAuth(db['username'], db['password'])
     base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}"
-    vertragsbeginn_iso = date.today().isoformat()
-    vertragsende_iso = (date.today() + timedelta(days=1)).isoformat()
+    stichtag = bezugsdatum(config)
+    vertragsbeginn_iso = stichtag.isoformat()
+    vertragsende_iso = (stichtag + timedelta(days=1)).isoformat()
 
     print('Lade Betriebe...')
     betriebe_ids: List[int] = []

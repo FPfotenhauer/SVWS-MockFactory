@@ -14,6 +14,7 @@ from create_schema import create_schema
 from init_database import init_database
 from init_schooldata import patch_schulstammdaten
 from testschule import is_testschule
+from zeitraum import lies_zeitraum
 from populate_fahrschuelerarten import populate_fahrschuelerarten
 from populate_einwilligungsarten import populate_einwilligungsarten
 from populate_foerderschwerpunkte import populate_foerderschwerpunkte
@@ -239,6 +240,12 @@ def main():
         if not (args.setup or args.init_db or args.full_setup):
             parser.error('--testschule benötigt --setup, --init-db oder --full-setup')
         config['database']['schulnummer'] = args.testschule
+
+    # Vor dem Löschen eines Schemas prüfen
+    try:
+        lies_zeitraum(config)
+    except ValueError as e:
+        parser.error(f'config.json: {e}')
     
     # Execute requested action
     if args.check_server:
