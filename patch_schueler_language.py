@@ -2,7 +2,7 @@
 Create language belegungen for selected students.
 
 For students in year groups 05, 06, 07, 08, 09, 10, EF, Q1, Q2,
-creates two language entries via:
+creates English and a second language (GY/GE: see oberstufe.py) via:
 POST /db/{schema}/schueler/{id}/sprachen/belegungen
 """
 
@@ -17,6 +17,9 @@ from typing import Dict, List, Optional, Set, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+
+from klassendaten import schulprofil
+from oberstufe import SCHULFORMEN, beginn_zweite_sprache, sprachbelegungen
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -212,6 +215,9 @@ def patch_schuler_language(config) -> Tuple[int, int, int]:
     try:
         with create_http_session(auth) as session:
             jahrgang_id_to_kuerzel = fetch_jahrgaenge(base_url, session)
+            resp = session.get(f'{base_url}/schule/stammdaten', timeout=REQUEST_TIMEOUT)
+            resp.raise_for_status()
+            profil = schulprofil(resp.json())
     except requests.exceptions.RequestException as exc:
         print(f"❌ Jahrgänge konnten nicht geladen werden: {exc}")
         return 0, 0, len(schueler_list)
@@ -277,7 +283,15 @@ def patch_schuler_language(config) -> Tuple[int, int, int]:
                 f"⚠️  Belegungen konnten nicht vorab geladen werden ({existing_err})"
             )
 
-        for payload in LANGUAGE_BELEGUNGEN:
+        belegungen = LANGUAGE_BELEGUNGEN
+        if profil.schulform in SCHULFORMEN:
+            belegungen = sprachbelegungen(
+                schueler_id, profil.schulform, jahrgang_kuerzel, beginn_zweite_sprache(profil.gliederung))
+            # Wer schon eine zweite Sprache hat, bekommt keine weitere
+            if existing_sprachen - {'E'}:
+                belegungen = belegungen[:1]
+
+        for payload in belegungen:
             payload_sprache = normalize_sprache_kuerzel(payload.get('sprache'))
             if payload_sprache is not None and payload_sprache in existing_sprachen:
                 student_skipped += 1

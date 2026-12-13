@@ -160,7 +160,8 @@ def is_grundschule(entry: dict) -> bool:
     return 'grundschule' in _entry_text(entry)
 
 
-def fetch_grundschulen(base_url: str, session: requests.Session) -> List[int]:
+def fetch_grundschulen(base_url: str, session: requests.Session, eigene: str = '') -> List[int]:
+    """IDs der Grundschulen im Katalog, ohne die eigene Schule."""
     url = f'{base_url}/schule/schulen'
     resp = session.get(url, timeout=REQUEST_TIMEOUT)
     resp.raise_for_status()
@@ -169,7 +170,7 @@ def fetch_grundschulen(base_url: str, session: requests.Session) -> List[int]:
     for entry in resp.json():
         if not isinstance(entry, dict):
             continue
-        if not is_grundschule(entry):
+        if not is_grundschule(entry) or str(entry.get('schulnummerStatistik')) == eigene:
             continue
         sid = extract_id(entry)
         if sid is not None:
@@ -370,7 +371,9 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
 
         print('Lade Grundschulen...')
         try:
-            grundschulen_ids = fetch_grundschulen(base_url, session)
+            resp = session.get(f'{base_url}/schule/stammdaten', timeout=REQUEST_TIMEOUT)
+            resp.raise_for_status()
+            grundschulen_ids = fetch_grundschulen(base_url, session, str(resp.json().get('schulNr')))
         except requests.exceptions.RequestException as exc:
             print(f"❌ Schulen konnten nicht geladen werden: {exc}")
             return 0, 0, len(schueler_list)

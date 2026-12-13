@@ -360,7 +360,7 @@ Die Qualifikationen richten sich nach der Schule:
 - Lehrkräfte, die schon ein Lehramt haben, bleiben unverändert
 
 Die Personalabschnittsdaten entstehen für den aktuellen Abschnitt, mit `zeitraum` für jeden Abschnitt der Historie:
-- Rechtsverhältnis (Beamte auf Probe oder Lebenszeit, Angestellte), Voll- oder Teilzeit, Pflichtstundensoll nach Schulform, Einsatzstatus (bei abgeordneten Lehrkräften mit Stammschule)
+- Rechtsverhältnis (Beamte auf Probe oder Lebenszeit, Angestellte), Voll- oder Teilzeit, Pflichtstundensoll nach Schulform, Einsatzstatus und Stammschule (die eigene Schule, bei abgeordneten Lehrkräften eine andere); die eigene Schule wird dafür in den Katalog "Schulen" aufgenommen
 - Anrechnungsstunden für besondere Aufgaben, vereinzelt Mehrarbeit, Ermäßigungen wegen Alters, Schwerbehinderung oder Wiedereingliederung
 - mit `zeitraum` kommt etwa ein Fünftel der Lehrkräfte erst später an die Schule; vorher haben sie weder Abschnittsdaten noch Klassenleitung oder Unterricht
 - vorhandene, ausgefüllte Abschnittsdaten bleiben unverändert
@@ -551,6 +551,22 @@ Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte a
 - EF, Q1 und Q2 erhalten Lernabschnitte, aber keine Noten (keine Stundentafel)
 
 Voraussetzung ist die mit `--populate-classes` erzeugte `.klassen_historie_cache.json`.
+
+### Gymnasiale Oberstufe (Grundlagen)
+
+```bash
+python mockfactory.py --populate-oberstufe
+```
+
+Im `--full-setup` enthalten, nur für GY und GE:
+
+- Abiturjahrgänge für EF, Q1 und Q2
+- Fach `S0` (Spanisch, neu einsetzend)
+- Sprachfolge: Englisch ab 5, zweite Fremdsprache (Französisch, Latein oder Spanisch) ab 7, bei G8 ab 6; an Gesamtschulen nur für etwa 40 %, die übrigen beginnen in der EF mit Spanisch
+- die Noten der Sek I passen zur gewählten Sprache
+- die Lehrkräfte bekommen auch die Fächer der Oberstufe, etwa Philosophie, Sozialwissenschaften oder Informatik
+
+Fachwahlen, Blockung und Kurse folgen noch.
 
 ### Logos und Wiedervorlagen
 

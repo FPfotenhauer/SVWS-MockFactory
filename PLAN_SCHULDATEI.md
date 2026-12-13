@@ -9,13 +9,13 @@ Stand: 13.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Bessere Demo-Daten mit neuen Endpunkten
 
-In dieser Reihenfolge, jeder Block einzeln nutzbar:
+Reihenfolge für die Oberstufe: Fachwahlen, Blockung und Kurse (D), dann der übrige Unterricht und der Stundenplan (C).
 
 | Block | Inhalt | Endpunkte (unter `/db/{schema}`) |
 |---|---|---|
 | B. Lehrkräfte | umgesetzt (Qualifikation, Abschnittsdaten, Leitung und Funktionen), geprüft mit der Grundschule 593001, noch nicht mit anderen Schulformen; der Unterricht kommt mit Block C | `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
 | C. Unterricht | Kurse, Unterrichtsverteilung, Zeitraster, Stundenplan | `kurse/create`, `kurse/kursLehrer/create/multiple`, `unterrichtsverteilung/...` (u. a. `lerngruppen/create/from/klassen`, `stundentafeln/import`), `stundenplan/...` |
-| D. Oberstufe | Fachwahlen, Klausurplanung, Abitur (GY, GE, WBK); auch die fehlenden Noten in EF, Q1 und Q2 (keine Stundentafel) | `gost/schueler/...`, `gost/klausuren/...`, `abitur` |
+| D. Oberstufe | Grundlagen umgesetzt (Abiturjahrgänge, Sprachfolge, `S0`, Lehrkräfte; geprüft mit GY 593012). Offen: Fachwahlen, Blockung und Kurse (vor Block C), danach Klausurplanung und Abitur; dabei auch die fehlenden Noten in EF, Q1 und Q2 | `gost/schueler/.../fachwahl`, `gost/blockungen/{id}/rechne/{zeit}`, `gost/blockungen/zwischenergebnisse/{id}/activate`, `gost/klausuren/...` |
 | E. Schulformen | BK-Klassen (heute übersprungen), Gliederungen, Ankreuzkompetenzen | `fachklassen/create`, `schule/schulgliederungen/create`, `schule/ankreuzkompetenzen/...` |
 | F. Extras | Logos und Wiedervorlagen sind umgesetzt; Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt | `schulwechsel/...`, `statistik/zusatzerhebungen/...` |
 

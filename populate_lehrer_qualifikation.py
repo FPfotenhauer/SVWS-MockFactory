@@ -16,6 +16,8 @@ import urllib3
 from requests.auth import HTTPBasicAuth
 
 from klassendaten import schulprofil
+from oberstufe import (
+    NEUE_SPRACHE, SCHULFORMEN, beginn_zweite_sprache, ensure_neue_sprache, mit_zweiter_sprache)
 from populate_schueler_leistungsdaten import (
     _asd, _collect_fachschluessel, _ensure_faecher, _get_stundentafel_for_schulform, _load_stundentafeln)
 
@@ -55,6 +57,12 @@ LEHRAEMTER_SEK2 = {'27', '35'}
 FACHRICHTUNG_JE_FOERDERSCHWERPUNKT = {
     'GB': 'GG', 'GH': 'HK', 'SG': 'HK', 'KB': 'KM', 'LB': 'LE', 'SB': 'SQ', 'BL': 'SE', 'SH': 'SE',
 }
+# Gewicht der Oberstufenfächer bei der Verteilung (Stunden je Jahrgang EF, Q1, Q2)
+OBERSTUFE_STUNDEN = {
+    'D': 3, 'E': 3, 'M': 3, 'SP': 2, 'SW': 2, 'PL': 2, 'PA': 2, 'ER': 2, 'KR': 2, 'IF': 2,
+    'F': 2, 'L': 2, 'S': 2, 'GE': 2, 'EK': 2, 'BI': 2, 'CH': 1, 'PH': 1, 'KU': 1, 'MU': 1,
+}
+
 # Fächer ohne gleichnamige Lehrbefähigung
 ERSATZ_LEHRBEFAEHIGUNG = {'GL': ('GE', 'EK', 'SW')}
 
@@ -147,7 +155,15 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
         resp.raise_for_status()
         stammdaten = resp.json()
         schulform = (stammdaten.get('schulform') or 'GY').upper()
+        profil = schulprofil(stammdaten)
         tafel = _get_stundentafel_for_schulform(_load_stundentafeln(), schulform)
+        if schulform in SCHULFORMEN:
+            jahrgaenge_sek1 = mit_zweiter_sprache(tafel['jahrgaenge'], beginn_zweite_sprache(profil.gliederung))
+            oberstufe = [{'schluessel': s, 'wochenstunden': n, 'text': s} for s, n in OBERSTUFE_STUNDEN.items()]
+            tafel = {'jahrgaenge': {**jahrgaenge_sek1, 'EF': oberstufe, 'Q1': oberstufe, 'Q2': oberstufe}}
+            id_neue_sprache = ensure_neue_sprache(base_url, session)
+        else:
+            id_neue_sprache = None
         faecher_db = _ensure_faecher(base_url, session, _collect_fachschluessel(tafel))
     except requests.exceptions.RequestException as exc:
         print(f'❌ Server nicht erreichbar: {exc}')
@@ -162,6 +178,9 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
     for faecher in jahrgaenge.values():
         for f in faecher:
             ids_je_asd.setdefault(_asd(f), set()).add(faecher_db[f['schluessel']])
+    # Wer eine Sprache unterrichtet, unterrichtet sie auch neu einsetzend
+    if id_neue_sprache and NEUE_SPRACHE[2] in ids_je_asd:
+        ids_je_asd[NEUE_SPRACHE[2]].add(id_neue_sprache)
     verteilung, ueberlast = verteile_faecher(jahrgaenge, len(lehrer_list))
     if ueberlast:
         print(f'⚠️  {len(lehrer_list)} Lehrkräfte reichen nicht für alle Fächer: '
@@ -170,7 +189,6 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
     lehramt_ids = _katalog(allinone, 'LehrerLehramt')
     befaehigung_ids = _katalog(allinone, 'LehrerLehrbefaehigung')
     fachrichtung_ids = _katalog(allinone, 'LehrerFachrichtung')
-    profil = schulprofil(stammdaten)
     schul_fachrichtungen = sorted({
         FACHRICHTUNG_JE_FOERDERSCHWERPUNKT[f] for f in profil.foerderschwerpunkte
         if f in FACHRICHTUNG_JE_FOERDERSCHWERPUNKT

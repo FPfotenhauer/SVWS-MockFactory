@@ -32,6 +32,7 @@ from patch_lehrer_personaldaten import patch_lehrer_personaldaten
 from populate_lehrer_qualifikation import populate_lehrer_qualifikation
 from populate_lehrer_abschnittsdaten import populate_lehrer_abschnittsdaten
 from populate_lehrer_funktionen import populate_lehrer_funktionen
+from oberstufe import populate_oberstufe
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
@@ -320,6 +321,11 @@ def run_full_setup(config, warnungen=None):
     else:
         print(f"✓ Created {created} Leistungsdaten entries ({skipped} skipped)")
 
+    print("\n[26/26] Grundlagen der Oberstufe...")
+    angelegt, failed = populate_oberstufe(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei der Oberstufe")
+
     print("\n[26/26] Logos und Wiedervorlagen...")
     for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
@@ -474,6 +480,11 @@ def main():
         '--populate-lehrer-funktionen',
         action='store_true',
         help='Schulleitung, schulinterne Funktionen und Amtsbezeichnungen der Lehrer setzen'
+    )
+    parser.add_argument(
+        '--populate-oberstufe',
+        action='store_true',
+        help='Abiturjahrgänge und neu einsetzende Fremdsprache anlegen (GY, GE)'
     )
     parser.add_argument(
         '--populate-logos',
@@ -682,6 +693,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_lehrer_funktionen:
         _, failed = populate_lehrer_funktionen(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_oberstufe:
+        _, failed = populate_oberstufe(config)
         return 0 if failed == 0 else 1
     elif args.populate_logos:
         _, failed = populate_logos(config)

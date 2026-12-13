@@ -1,7 +1,8 @@
 """
 Personalabschnittsdaten der Lehrkräfte für jeden Schuljahresabschnitt der Datenbank:
-Rechtsverhältnis, Beschäftigungsart, Einsatzstatus, Pflichtstundensoll sowie
-Anrechnungs-, Mehr- und Minderleistungsstunden.
+Rechtsverhältnis, Beschäftigungsart, Einsatzstatus, Stammschule, Pflichtstundensoll
+sowie Anrechnungs-, Mehr- und Minderleistungsstunden. Stammschule ist die eigene Schule,
+außer bei abgeordneten Lehrkräften (Einsatzstatus B).
 
 Mit "zeitraum" kommen einige Lehrkräfte erst später an die Schule. Ihr Zugangsjahr
 wird in .lehrer_cache.json vermerkt (zugangsjahr); Klassenleitungen und Unterricht
@@ -18,6 +19,7 @@ import urllib3
 from requests.auth import HTTPBasicAuth
 
 from populate_classes import target_sections
+from schuldatei import eigene_schule_eintrag
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -171,8 +173,19 @@ def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
     try:
         stammdaten = get('schule/stammdaten')
         abschnitte = target_sections(config, stammdaten)
-        andere_schulen = [s['schulnummerStatistik'] for s in get('schule/schulen')
-                          if s.get('schulnummerStatistik') not in (None, '', str(stammdaten.get('schulNr')))]
+        eigene = str(stammdaten.get('schulNr'))
+        schulen = get('schule/schulen')
+        # Der Server nimmt als Stammschule nur Schulen aus dem Katalog "Schulen"
+        if not any(s.get('schulnummerStatistik') == eigene for s in schulen):
+            resp = session.post(f'{base_url}/schule/schulen/create', json=eigene_schule_eintrag(stammdaten),
+                                timeout=TIMEOUT)
+            if resp.status_code not in (200, 201):
+                print(f'❌ Eigene Schule im Katalog: HTTP {resp.status_code} {resp.text[:150]}')
+                return 0, 1
+        # Vorbelegte Sonderfälle (98xxxx) tragen intern eine andere Nummer und werden abgelehnt
+        andere_schulen = [s['schulnummerStatistik'] for s in schulen
+                          if str(s.get('schulnummerStatistik') or '').startswith('1')
+                          and s['schulnummerStatistik'] != eigene]
     except (requests.exceptions.RequestException, ValueError) as exc:
         print(f'❌ {exc}')
         return 0, 1
@@ -217,15 +230,21 @@ def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
             if abschnitt['schuljahr'] < lehrer.get('zugangsjahr', 0):
                 continue
             eintrag = vorhanden.get(abschnitt['id'])
+            url = f'{base_url}/lehrer/personalabschnittsdaten'
             if eintrag and eintrag.get('idRechtsverhaeltnis'):
+                # Bei früher angelegten Daten nur die fehlende Stammschule nachtragen
+                if not eintrag.get('stammschulnummer'):
+                    resp = session.patch(f"{url}/{eintrag['id']}", json={'stammschulnummer': eigene}, timeout=TIMEOUT)
+                    if resp.status_code in (200, 204):
+                        neu += 1
+                    else:
+                        fehler.append(f"{lehrer['kuerzel']}: Stammschule HTTP {resp.status_code} {resp.text[:150]}")
                 continue
             vollzeit = pflichtstunden_vollzeit(allinone, schulform, abschnitt['schuljahr'])
             felder, stunden = _abschnittsdaten(
                 profil, lehrer, abschnitt['schuljahr'], vollzeit, allinone, schulform)
-            if profil['einsatzstatus'] == 'B' and lehrer_id in stammschulen:
-                felder['stammschulnummer'] = stammschulen[lehrer_id]
+            felder['stammschulnummer'] = stammschulen.get(lehrer_id, eigene)
 
-            url = f'{base_url}/lehrer/personalabschnittsdaten'
             try:
                 if eintrag:
                     resp = session.patch(f"{url}/{eintrag['id']}", json=felder, timeout=TIMEOUT)

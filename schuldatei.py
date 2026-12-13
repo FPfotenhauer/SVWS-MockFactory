@@ -143,6 +143,31 @@ def _schulform_ids() -> dict:
     return {e['historie'][-1]['schluessel']: (e['historie'][-1]['id'], e['historie'][-1]['kuerzel']) for e in daten}
 
 
+def eigene_schule_eintrag(stammdaten: dict) -> dict:
+    """Eintrag der eigenen Schule für den Katalog "Schulen", z.B. als Stammschule der Lehrkräfte."""
+    nummer = str(stammdaten.get('schulNr'))
+    name = ' '.join(t.strip() for t in (stammdaten.get(f'bezeichnung{i}') for i in (1, 2, 3)) if t and t.strip())
+    ids = {kuerzel: id_ for id_, kuerzel in _schulform_ids().values()}
+    return {
+        'kuerzel': None,
+        'kurzbezeichnung': 'Eigene Schule',
+        'schulnummerStatistik': nummer,
+        'name': name[:120] or f'Schule {nummer}',
+        'idSchulform': ids.get(stammdaten.get('schulform')),
+        'strassenname': stammdaten.get('strassenname') or None,
+        'hausnummer': stammdaten.get('hausnummer') or None,
+        'zusatzHausnummer': stammdaten.get('hausnummerZusatz') or None,
+        'plz': stammdaten.get('plz') or None,
+        'ort': stammdaten.get('ort') or None,
+        'telefon': stammdaten.get('telefon') or None,
+        'fax': stammdaten.get('fax') or None,
+        'email': stammdaten.get('email') or None,
+        'schulleiter': None,
+        'sortierung': 1,
+        'istSichtbar': True,
+    }
+
+
 def katalog_schulen(config: dict, schulnummer: int) -> List[dict]:
     """
     Einträge für den Katalog "Schulen": aktive Schulen der gewählten Regionen.

@@ -29,6 +29,8 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, lernabschnitt_felder, schulprofil
+from oberstufe import (
+    SCHULFORMEN, ZWEITE_SPRACHEN, beginn_zweite_sprache, mit_zweiter_sprache, zweite_sprache)
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -509,6 +511,9 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                 print(f'❌ Keine Stundentafel für Schulform "{schulform}" gefunden.')
                 return 0, 0, len(schueler_list)
             print(f'  Stundentafel: {st_schulform.get("bezeichnung", schulform)}')
+            if schulform in SCHULFORMEN:
+                st_schulform = {**st_schulform, 'jahrgaenge': mit_zweiter_sprache(
+                    st_schulform.get('jahrgaenge', {}), beginn_zweite_sprache(profil.gliederung))}
 
             # Alle Fachschlüssel aus der Stundentafel
             alle_schluessel = _collect_fachschluessel(st_schulform)
@@ -607,6 +612,11 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             ist_wiederholung = bool(wiederholt) and abschnitt.get('schuljahr') == wiederholt
             schwach = bool(wiederholt) and abschnitt.get('schuljahr') == wiederholt - 1
             fach_zuordnung = klassen_fach_lehrer.get(klasse['id'], {})
+            if schulform in SCHULFORMEN:
+                # von den zweiten Fremdsprachen nur die eigene
+                sprache = zweite_sprache(schueler_id, schulform)
+                fach_zuordnung = {k: v for k, v in fach_zuordnung.items()
+                                  if k not in ZWEITE_SPRACHEN or k == sprache}
             lernabschnitt_id = vorhanden.get(abschnitt['id'])
 
             if lernabschnitt_id is None:
