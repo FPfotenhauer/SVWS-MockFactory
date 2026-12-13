@@ -203,19 +203,17 @@
           {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
           {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
-          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
-          {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
+          {"schluessel": "SU", "wochenstunden": 2, "text": "Sachunterricht"},
           {"schluessel": "KU", "wochenstunden": 2, "text": "Kunst"},
-          {"schluessel": "MU", "wochenstunden": 2, "text": "Musik"},
+          {"schluessel": "MU", "wochenstunden": 1, "text": "Musik"},
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
         ],
         "02": [
           {"schluessel": "LE", "statistik": "D", "wochenstunden": 2, "text": "Lesen"},
           {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
-          {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
+          {"schluessel": "RS", "statistik": "D", "wochenstunden": 1, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
-          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
-          {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
+          {"schluessel": "SU", "wochenstunden": 3, "text": "Sachunterricht"},
           {"schluessel": "KU", "wochenstunden": 2, "text": "Kunst"},
           {"schluessel": "MU", "wochenstunden": 2, "text": "Musik"},
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
@@ -226,7 +224,7 @@
           {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
-          {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
+          {"schluessel": "SU", "wochenstunden": 3, "text": "Sachunterricht"},
           {"schluessel": "KU", "wochenstunden": 2, "text": "Kunst"},
           {"schluessel": "MU", "wochenstunden": 2, "text": "Musik"},
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
@@ -237,7 +235,7 @@
           {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
-          {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
+          {"schluessel": "SU", "wochenstunden": 3, "text": "Sachunterricht"},
           {"schluessel": "KU", "wochenstunden": 2, "text": "Kunst"},
           {"schluessel": "MU", "wochenstunden": 2, "text": "Musik"},
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}

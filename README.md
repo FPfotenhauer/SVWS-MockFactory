@@ -544,6 +544,8 @@ python mockfactory.py --populate-schueler-leistungsdaten
 
 Legt für jeden Schüler Leistungsdaten nach `katalogdaten/Stundentafeln.json` an. Vorhandene Leistungsdaten bleiben unverändert, ein zweiter Lauf legt nichts doppelt an.
 
+Die Grundschule folgt der Stundentafel der AO-GS (Fassung ab 1.8.2025): 21, 22, 26 und 26 Wochenstunden in den Klassen 1 bis 4 einschließlich Religion. Englisch beginnt in Klasse 3, Mathematik hat durchgehend 5 Stunden.
+
 Fächer mit gleichem ASD-Kürzel (`statistik` in der Stundentafel, z.B. Lesen, Sprachgebrauch und Rechtschreibung zu `D`) unterrichtet in einer Klasse dieselbe Lehrkraft. Ein Fach unterrichtet, wer es als Unterrichtsfach hat (`--populate-lehrer-qualifikation`); die Klassenleitung bekommt bis zu zwei ihrer Fächer. Ohne Qualifikationen werden die Lehrkräfte zufällig zugeordnet.
 
 Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte an der Schule:
