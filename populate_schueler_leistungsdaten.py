@@ -6,8 +6,10 @@ Steps:
   2. Alle Fächer der Stundentafel in der DB sicherstellen (erstellen falls fehlend,
      ungültige Schlüssel werden übersprungen und geloggt)
   3. Pro Klasse: Fach→Lehrer-Zuordnung aufbauen
-     - Klassenleitung (aus GET /klassen/{id}) erhält mindestens 2 Fächer
-     - Restliche Fächer verteilt auf zufällige Lehrer
+     - Unterrichten darf, wer das Fach als Unterrichtsfach hat (.lehrer_cache.json),
+       unter diesen die Lehrkraft mit den bisher wenigsten Stunden
+     - Fächer mit gleichem ASD-Kürzel unterrichtet in einer Klasse dieselbe Lehrkraft
+     - Klassenleitung (aus GET /klassen/{id}) erhält bis zu 2 ihrer Fächer
   4. Pro Schüler: lernabschnittID ermitteln → Leistungsdaten anlegen
 
 Mit "zeitraum" (Klassen aus .klassen_historie_cache.json) bekommt jeder Schüler zusätzlich
@@ -144,17 +146,23 @@ def _get_stundentafel_for_schulform(stundentafeln: dict, schulform: str) -> Opti
     return sf_map.get('GY')
 
 
+def _asd(fach: dict) -> str:
+    """ASD-Kürzel eines Stundentafel-Fachs, z.B. 'D' für Lesen, Sprachgebrauch und Rechtschreibung."""
+    return fach.get('statistik') or fach['schluessel']
+
+
 def _collect_fachschluessel(stundentafel_schulform: dict) -> Dict[str, dict]:
     """
     Sammelt alle eindeutigen Fachschlüssel aus allen Jahrgängen.
-    Gibt {schluessel: {'text': ..., 'max_wochenstunden': ...}} zurück.
+    Gibt {schluessel: {'text': ..., 'statistik': ..., 'max_wochenstunden': ...}} zurück.
     """
     result: Dict[str, dict] = {}
     for jahrgang_faecher in stundentafel_schulform.get('jahrgaenge', {}).values():
         for fach in jahrgang_faecher:
             schluessel = fach['schluessel']
             if schluessel not in result:
-                result[schluessel] = {'text': fach['text'], 'max_wochenstunden': fach['wochenstunden']}
+                result[schluessel] = {'text': fach['text'], 'statistik': _asd(fach),
+                                      'max_wochenstunden': fach['wochenstunden']}
             else:
                 # Höchste Wochenstundenzahl über alle Jahrgänge merken (für Fach-Erstellung)
                 if fach['wochenstunden'] > result[schluessel]['max_wochenstunden']:
@@ -172,14 +180,15 @@ def _fetch_faecher(base_url: str, session: requests.Session) -> List[dict]:
     return resp.json()
 
 
-def _try_create_fach(base_url: str, session: requests.Session, schluessel: str, text: str) -> Optional[int]:
+def _try_create_fach(base_url: str, session: requests.Session, schluessel: str, text: str,
+                     statistik: str) -> Optional[int]:
     """
     Versucht ein Fach anzulegen. Gibt die neue ID zurück, oder None bei Fehler.
     Ungültige Schlüssel werden vom Server abgelehnt → dann None.
     """
     payload = {
         'kuerzel': schluessel,
-        'kuerzelStatistik': schluessel,
+        'kuerzelStatistik': statistik,
         'bezeichnung': text,
         'aufZeugnis': True,
         'istFremdsprache': False,
@@ -226,7 +235,7 @@ def _ensure_faecher(
             print(f"  ✓ Fach '{schluessel}' ({info['text']}) vorhanden (ID {fach_id})")
             result[schluessel] = fach_id
         else:
-            fach_id = _try_create_fach(base_url, session, schluessel, info['text'])
+            fach_id = _try_create_fach(base_url, session, schluessel, info['text'], info['statistik'])
             if fach_id is not None:
                 print(f"  ✓ Fach '{schluessel}' ({info['text']}) erstellt (ID {fach_id})")
                 result[schluessel] = fach_id
@@ -262,17 +271,20 @@ def _build_klassen_fach_lehrer(
     jahrgang_map: Dict[int, str],
     stundentafel_jahrgaenge: Dict[str, List[dict]],
     faecher_db: Dict[str, int],
-    alle_lehrer_ids: List[int],
+    lehrer_faecher: Dict[int, List[str]],
     lehrer_seed: str,
 ) -> Dict[int, Dict[str, Tuple[int, int]]]:
     """
     Baut pro Klasse eine Zuordnung: fach_schluessel → (fach_id, lehrer_id)
 
-    - Klassenleitung erhält die ersten 2 Fächer
-    - Übrige Fächer werden zufällig auf alle verfügbaren Lehrer verteilt
+    - Klassenleitung erhält bis zu 2 Fächer, für die sie qualifiziert ist
+    - Übrige Fächer gehen an die qualifizierte Lehrkraft mit den wenigsten Stunden
+    - Ohne hinterlegte Fächer (lehrer_faecher leer je Lehrkraft) kommen alle in Frage
     - Gleicher lehrer_seed und gleiches Klassenkürzel ergeben dieselbe Verteilung
     """
     klassen_fach_lehrer: Dict[int, Dict[str, Tuple[int, int]]] = {}
+    alle_lehrer_ids = list(lehrer_faecher)
+    stunden_je_lehrer: Dict[int, int] = {lehrer_id: 0 for lehrer_id in alle_lehrer_ids}
 
     for klasse_entry in klassen_cache:
         klasse_id = klasse_entry['id']
@@ -313,17 +325,27 @@ def _build_klassen_fach_lehrer(
         klassenleiter_id = klassen_leiter_ids[0] if klassen_leiter_ids else (lehrer_pool[0] if lehrer_pool else None)
 
         zuordnung: Dict[str, Tuple[int, int]] = {}
-        for idx, fach in enumerate(gueltige_faecher):
+        lehrer_je_asd: Dict[str, int] = {}
+        leiter_faecher = 0
+        for fach in gueltige_faecher:
             schluessel = fach['schluessel']
             fach_id = faecher_db[schluessel]
             wochenstunden = fach['wochenstunden']
 
-            if klassenleiter_id is not None and idx < 2:
-                # Klassenleiter bekommt die ersten 2 Fächer
+            asd = _asd(fach)
+            qualifiziert = [i for i in lehrer_pool if asd in lehrer_faecher[i]]
+            if asd in lehrer_je_asd:
+                lehrer_id = lehrer_je_asd[asd]
+            elif leiter_faecher < 2 and klassenleiter_id is not None and (
+                    klassenleiter_id in qualifiziert or not qualifiziert):
                 lehrer_id = klassenleiter_id
+                leiter_faecher += 1
             else:
-                # Zufälligen Lehrer aus dem Pool wählen
-                lehrer_id = lehrer_pool[idx % len(lehrer_pool)] if lehrer_pool else None
+                kandidaten = qualifiziert or lehrer_pool
+                lehrer_id = min(kandidaten, key=lambda i: stunden_je_lehrer.get(i, 0)) if kandidaten else None
+            lehrer_je_asd[asd] = lehrer_id
+            if lehrer_id is not None:
+                stunden_je_lehrer[lehrer_id] = stunden_je_lehrer.get(lehrer_id, 0) + wochenstunden
 
             zuordnung[schluessel] = (fach_id, lehrer_id, wochenstunden)
 
@@ -456,7 +478,9 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
         print('❌ .klassen_cache.json nicht gefunden. Bitte zuerst --populate-classes ausführen.')
         return 0, 0, len(schueler_list)
 
-    alle_lehrer_ids = [l['id'] for l in lehrer_list if isinstance(l.get('id'), int)]
+    lehrer_faecher = {l['id']: l.get('faecher') or [] for l in lehrer_list if isinstance(l.get('id'), int)}
+    if not any(lehrer_faecher.values()):
+        print('  ⚠️  Keine Unterrichtsfächer im Cache (--populate-lehrer-qualifikation) → zufällige Zuordnung')
 
     db = config['database']
     auth = HTTPBasicAuth(db['username'], db['password'])
@@ -517,7 +541,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                     base_url, s,
                     abschnitt['klassen'], jahrgang_map,
                     st_schulform.get('jahrgaenge', {}),
-                    faecher_db, alle_lehrer_ids,
+                    faecher_db, lehrer_faecher,
                     f"{seed}/{abschnitt['schuljahr']}",
                 ))
             print(f'  {len(klassen_fach_lehrer)} Klassen in {len(abschnitte)} Abschnitt(en)')

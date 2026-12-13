@@ -340,9 +340,18 @@ python mockfactory.py --populate-lehrer
 
 # Schritt 3: Personaldaten hinzufügen (optional, verwendet Cache)
 python mockfactory.py --patch-lehrer-personaldaten
+
+# Schritt 4: Lehrämter, Lehrbefähigungen und Unterrichtsfächer (verwendet Cache)
+python mockfactory.py --populate-lehrer-qualifikation
 ```
 
 Oder kombiniert im `--full-setup` (Schritte 15 & 16).
+
+Die Qualifikationen richten sich nach der Schule:
+- Lehramt passend zur Schulform; an Förderschulen Sonderpädagogik, an Schulen mit Gemeinsamem Lernen (ab 8 Lehrkräften) einzelne Sonderpädagogen, jeweils mit zwei Fachrichtungen
+- je zwei Fächer der Stundentafel, verteilt nach deren Stundenanteil; jedes Fach ist mindestens einmal vertreten
+- reicht `anzahllehrer` dafür nicht, bekommen einzelne Lehrkräfte mehr Fächer (mit Warnung)
+- Lehrkräfte, die schon ein Lehramt haben, bleiben unverändert
 
 **API-Endpunkte**:
 - CREATE: `POST /db/{schema}/lehrer/create`
@@ -512,6 +521,8 @@ python mockfactory.py --populate-schueler-leistungsdaten
 ```
 
 Legt für jeden Schüler Leistungsdaten nach `katalogdaten/Stundentafeln.json` an. Vorhandene Leistungsdaten bleiben unverändert, ein zweiter Lauf legt nichts doppelt an.
+
+Fächer mit gleichem ASD-Kürzel (`statistik` in der Stundentafel, z.B. Lesen, Sprachgebrauch und Rechtschreibung zu `D`) unterrichtet in einer Klasse dieselbe Lehrkraft. Ein Fach unterrichtet, wer es als Unterrichtsfach hat (`--populate-lehrer-qualifikation`); die Klassenleitung bekommt bis zu zwei ihrer Fächer. Ohne Qualifikationen werden die Lehrkräfte zufällig zugeordnet.
 
 Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte an der Schule:
 - zurück bis zum Schuljahr der Aufnahme, höchstens bis zum Beginn der Historie

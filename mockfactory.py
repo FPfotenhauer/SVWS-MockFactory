@@ -29,6 +29,7 @@ from populate_betriebe import populate_betriebe
 from populate_kindergarten import populate_kindergarten
 from populate_lehrer import populate_lehrer
 from patch_lehrer_personaldaten import patch_lehrer_personaldaten
+from populate_lehrer_qualifikation import populate_lehrer_qualifikation
 from populate_classes import populate_classes, assign_class_leaders
 from populate_schueler import populate_schueler
 from patch_schueler_stammdaten import patch_schueler_stammdaten
@@ -201,6 +202,13 @@ def run_full_setup(config, warnungen=None):
         warnung(warnungen, f"{failed} entries failed to patch")
     else:
         print(f"✓ Patched {patched} Lehrer Personaldaten entries")
+
+    print("\n[16/26] Lehrämter, Lehrbefähigungen und Unterrichtsfächer...")
+    ergaenzt, failed = populate_lehrer_qualifikation(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den Lehrerqualifikationen")
+    else:
+        print(f"✓ {ergaenzt} Lehrkräfte qualifiziert")
 
     # Step 17: Populate Classes and Assign Teachers
     print("\n[17/26] Populating K_Klassen (classes) and assigning teachers...")
@@ -427,6 +435,11 @@ def main():
         help='Patch existing Lehrer records with Personaldaten'
     )
     parser.add_argument(
+        '--populate-lehrer-qualifikation',
+        action='store_true',
+        help='Lehrämter, Lehrbefähigungen und Unterrichtsfächer der Lehrer anlegen'
+    )
+    parser.add_argument(
         '--populate-classes',
         action='store_true',
         help='Populate K_Klassen (classes) with dynamic generation and assign teachers'
@@ -614,6 +627,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.patch_lehrer_personaldaten:
         patched, failed = patch_lehrer_personaldaten(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_lehrer_qualifikation:
+        _, failed = populate_lehrer_qualifikation(config)
         return 0 if failed == 0 else 1
     elif args.populate_classes:
         created, failed = populate_classes(config)

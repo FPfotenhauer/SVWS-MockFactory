@@ -199,9 +199,9 @@
       "bezeichnung": "Grundschule",
       "jahrgaenge": {
         "01": [
-          {"schluessel": "LE", "wochenstunden": 2, "text": "Lesen"},
-          {"schluessel": "SG", "wochenstunden": 2, "text": "Sprachgebrauch"},
-          {"schluessel": "RS", "wochenstunden": 2, "text": "Rechtschreibung"},
+          {"schluessel": "LE", "statistik": "D", "wochenstunden": 2, "text": "Lesen"},
+          {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
+          {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
           {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
@@ -210,9 +210,9 @@
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
         ],
         "02": [
-          {"schluessel": "LE", "wochenstunden": 2, "text": "Lesen"},
-          {"schluessel": "SG", "wochenstunden": 2, "text": "Sprachgebrauch"},
-          {"schluessel": "RS", "wochenstunden": 2, "text": "Rechtschreibung"},
+          {"schluessel": "LE", "statistik": "D", "wochenstunden": 2, "text": "Lesen"},
+          {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
+          {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
           {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
@@ -221,9 +221,9 @@
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
         ],
         "03": [
-          {"schluessel": "LE", "wochenstunden": 2, "text": "Lesen"},
-          {"schluessel": "SG", "wochenstunden": 2, "text": "Sprachgebrauch"},
-          {"schluessel": "RS", "wochenstunden": 2, "text": "Rechtschreibung"},
+          {"schluessel": "LE", "statistik": "D", "wochenstunden": 2, "text": "Lesen"},
+          {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
+          {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
           {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},
@@ -232,9 +232,9 @@
           {"schluessel": "SP", "wochenstunden": 3, "text": "Sport"}
         ],
         "04": [
-          {"schluessel": "LE", "wochenstunden": 2, "text": "Lesen"},
-          {"schluessel": "SG", "wochenstunden": 2, "text": "Sprachgebrauch"},
-          {"schluessel": "RS", "wochenstunden": 2, "text": "Rechtschreibung"},
+          {"schluessel": "LE", "statistik": "D", "wochenstunden": 2, "text": "Lesen"},
+          {"schluessel": "SG", "statistik": "D", "wochenstunden": 2, "text": "Sprachgebrauch"},
+          {"schluessel": "RS", "statistik": "D", "wochenstunden": 2, "text": "Rechtschreibung"},
           {"schluessel": "M", "wochenstunden": 5, "text": "Mathematik"},
           {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
           {"schluessel": "SU", "wochenstunden": 6, "text": "Sachunterricht"},

@@ -178,7 +178,7 @@ def katalog_schulen(config: dict, schulnummer: int) -> List[dict]:
             'kuerzel': None,
             'kurzbezeichnung': oe['grunddaten'].get('kurzbezeichnung') or None,
             'schulnummerStatistik': oe['schulnummer'],
-            'name': name or None,
+            'name': name[:120].strip() or None,  # mehr nimmt der Server nicht
             'idSchulform': schulform[0],
             'strassenname': strasse or None,
             'hausnummer': hausnummer,
