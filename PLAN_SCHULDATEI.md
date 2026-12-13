@@ -4,7 +4,9 @@ Stand: 13.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Nächste Schritte
 
-1. **Unterricht** der übrigen Jahrgänge: Klassenunterricht, Wahlpflichtkurse, Lehrerzuordnung.
+1. **Kursunterricht** der übrigen Jahrgänge. Religion bzw. Praktische Philosophie und die zweite Fremdsprache sind als Kurse umgesetzt. Offen:
+   - Wahlpflichtbereich (GY Klasse 9/10, GE, R, SK)
+   - Grund- und Erweiterungskurse (GE, H, SK)
 2. **Stundenplan**, wenn alle Kurse stehen.
 3. **Klausurplanung und Abitur.** Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt.
 
@@ -15,7 +17,7 @@ Schritt 3 betrifft nur GY und GE. Am WBK gibt es noch keine Laufbahnplanung, sie
 | Block | Stand | Endpunkte (unter `/db/{schema}`) |
 |---|---|---|
 | B. Lehrkräfte | fertig: Qualifikation, Abschnittsdaten mit Stammschule, Leitung und Funktionen. Der Unterricht gehört zu Block C. | `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
-| C. Unterricht | offen: Kurse, Unterrichtsverteilung, Zeitraster, Stundenplan | `kurse/create`, `kurse/kursLehrer/create/multiple`, `unterrichtsverteilung/...` (u. a. `lerngruppen/create/from/klassen`, `stundentafeln/import`), `stundenplan/...` |
+| C. Unterricht | Klassenunterricht, Religions- und Sprachkurse vorhanden. Offen: Wahlpflicht und Differenzierung, Unterrichtsverteilung, Zeitraster, Stundenplan | `kurse/create`, `kurse/kursLehrer/create/multiple`, `unterrichtsverteilung/...` (u. a. `lerngruppen/create/from/klassen`, `stundentafeln/import`), `stundenplan/...` |
 | D. Oberstufe | Fertig: Abiturjahrgänge, Sprachfolge, `S0`, Lehrkräfte, Fachwahlen, Blockung mit Kurslehrern, Noten. Offen: Klausurplanung, Abitur | `gost/schueler/{id}/fachwahl/{idFach}`, `gost/abiturjahrgang/{abiturjahr}/belegpruefung/...`, `gost/blockungen/{id}/rechne/{zeit}`, `gost/blockungen/zwischenergebnisse/{id}/activate`, `gost/klausuren/...` |
 | E. Schulformen | offen: BK-Klassen (heute übersprungen), Gliederungen, Ankreuzkompetenzen | `fachklassen/create`, `schule/schulgliederungen/create`, `schule/ankreuzkompetenzen/...` |
 | F. Extras | Logos und Wiedervorlagen fertig. Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt. | `schulwechsel/...`, `statistik/zusatzerhebungen/...` |

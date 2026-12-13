@@ -27,7 +27,7 @@ from populate_schulen import populate_schulen
 from populate_vermerkarten import populate_vermerkarten
 from populate_betriebe import populate_betriebe
 from populate_kindergarten import populate_kindergarten
-from populate_lehrer import populate_lehrer
+from populate_lehrer import populate_lehrer, patch_lehrer_statistikkuerzel
 from patch_lehrer_personaldaten import patch_lehrer_personaldaten
 from populate_lehrer_qualifikation import populate_lehrer_qualifikation
 from populate_lehrer_abschnittsdaten import populate_lehrer_abschnittsdaten
@@ -36,6 +36,7 @@ from oberstufe import populate_oberstufe
 from fachwahlen import populate_fachwahlen
 from blockung import populate_blockung
 from noten_oberstufe import populate_noten_oberstufe
+from kursunterricht import populate_kursunterricht
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
@@ -344,6 +345,11 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler bei den Noten der Oberstufe")
 
+    print("\n[26/26] Kursunterricht Religion und zweite Fremdsprache...")
+    _, failed = populate_kursunterricht(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler beim Kursunterricht")
+
     print("\n[26/26] Logos und Wiedervorlagen...")
     for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
@@ -480,6 +486,11 @@ def main():
         help='Populate Lehrer (teachers) catalog with synthetic data'
     )
     parser.add_argument(
+        '--patch-lehrer-statistikkuerzel',
+        action='store_true',
+        help='Leere Statistikkürzel der Lehrkräfte aus dem Lehrerkürzel bilden'
+    )
+    parser.add_argument(
         '--patch-lehrer-personaldaten',
         action='store_true',
         help='Patch existing Lehrer records with Personaldaten'
@@ -518,6 +529,11 @@ def main():
         '--populate-noten-oberstufe',
         action='store_true',
         help='Noten und Fehlstunden für die Kurse der Oberstufe (GY, GE)'
+    )
+    parser.add_argument(
+        '--populate-kursunterricht',
+        action='store_true',
+        help='Kurse für Religion und zweite Fremdsprache in den Jahrgängen 1 bis 10'
     )
     parser.add_argument(
         '--populate-logos',
@@ -715,6 +731,9 @@ def main():
     elif args.populate_lehrer:
         created, failed = populate_lehrer(config)
         return 0 if failed == 0 else 1
+    elif args.patch_lehrer_statistikkuerzel:
+        _, failed = patch_lehrer_statistikkuerzel(config)
+        return 0 if failed == 0 else 1
     elif args.patch_lehrer_personaldaten:
         patched, failed = patch_lehrer_personaldaten(config)
         return 0 if failed == 0 else 1
@@ -738,6 +757,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_noten_oberstufe:
         _, failed = populate_noten_oberstufe(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_kursunterricht:
+        _, failed = populate_kursunterricht(config)
         return 0 if failed == 0 else 1
     elif args.populate_logos:
         _, failed = populate_logos(config)

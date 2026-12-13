@@ -500,6 +500,9 @@ def extract_class_yeargroup_id(klasse: dict) -> Optional[int]:
     return None
 
 
+STUFE_EF = 11
+
+
 def vary_laufbahn(level: int, start_level: int, schuljahr: int, erstes_jahr: int) -> Tuple[int, Optional[int], bool]:
     """
     Wenige Abweichungen vom Normalverlauf.
@@ -516,7 +519,8 @@ def vary_laufbahn(level: int, start_level: int, schuljahr: int, erstes_jahr: int
         if jahre:
             return aufnahmejahr - 1, RAND.choice(jahre), False
     elif wurf < ANTEIL_WIEDERHOLER + ANTEIL_ZUZUEGE:
-        jahre = range(max(erstes_jahr, aufnahmejahr) + 1, schuljahr + 1)
+        # Zuzüge spätestens zur EF: ohne EF an der Schule lassen sich deren Halbjahre nicht blocken
+        jahre = range(max(erstes_jahr, aufnahmejahr) + 1, schuljahr - max(level - STUFE_EF, 0) + 1)
         if jahre:
             return RAND.choice(jahre), None, True
     return aufnahmejahr, None, False

@@ -16,6 +16,7 @@ import urllib3
 from requests.auth import HTTPBasicAuth
 
 from klassendaten import schulprofil
+from kursunterricht import RELIGION_STUNDEN, religionsfaecher
 from oberstufe import (
     NEUE_SPRACHE, SCHULFORMEN, beginn_zweite_sprache, ensure_neue_sprache, mit_zweiter_sprache)
 from populate_schueler_leistungsdaten import (
@@ -164,6 +165,10 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
             id_neue_sprache = ensure_neue_sprache(base_url, session)
         else:
             id_neue_sprache = None
+        # Religion steht in keiner Stundentafel, sie wird in Kursen unterrichtet (kursunterricht.py)
+        religion = [{'schluessel': k, 'wochenstunden': RELIGION_STUNDEN * 3, 'text': v}
+                    for k, v in religionsfaecher(schulform).items()]
+        tafel = {'jahrgaenge': {**tafel['jahrgaenge'], 'RELIGION': religion}}
         faecher_db = _ensure_faecher(base_url, session, _collect_fachschluessel(tafel))
     except requests.exceptions.RequestException as exc:
         print(f'❌ Server nicht erreichbar: {exc}')

@@ -7,6 +7,7 @@ Saves a cache file with teacher IDs and birthdate/gender for later Personaldaten
 import csv
 import json
 import random
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterable, List, Set, Tuple
@@ -178,6 +179,68 @@ def balanced_genders(count: int) -> List[int]:
     genders = [3] * males + [4] * females
     RAND.shuffle(genders)
     return genders
+
+
+def statistik_kuerzel(kuerzel: str, vergeben: Set[str]) -> str:
+    """
+    Kürzel für die Statistik: vier Großbuchstaben oder Ziffern. Umlaute werden umschrieben
+    (Ä → AE), Akzente und Sonderzeichen entfallen, kurze Kürzel werden mit X aufgefüllt.
+    Ist das Kürzel vergeben, ersetzt eine Ziffer ab 1 den letzten Buchstaben (ab 10 die
+    letzten beiden). Das Ergebnis wird in `vergeben` eingetragen.
+    """
+    text = kuerzel.upper().replace('ẞ', 'SS')
+    for umlaut, ersatz in (('Ä', 'AE'), ('Ö', 'OE'), ('Ü', 'UE')):
+        text = text.replace(umlaut, ersatz)
+    text = unicodedata.normalize('NFKD', text).translate(str.maketrans({'Ł': 'L', 'Ø': 'O', 'Đ': 'D'}))
+    basis = ''.join(c for c in text if c.isascii() and c.isalnum())[:4].ljust(4, 'X')
+
+    ergebnis, nummer = basis, 0
+    while ergebnis in vergeben:
+        nummer += 1
+        ergebnis = basis[:4 - len(str(nummer))] + str(nummer)
+    vergeben.add(ergebnis)
+    return ergebnis
+
+
+def patch_lehrer_statistikkuerzel(config) -> Tuple[int, int]:
+    """
+    Füllt bei allen Lehrkräften das leere Kürzel für die Statistik; vorhandene bleiben.
+
+    Returns: (ergänzte Kürzel, Fehler)
+    """
+    db = config['database']
+    base_url = f"https://{db['server']}:{db['httpsport']}/db/{db['schema']}/lehrer"
+    session = requests.Session()
+    session.auth = HTTPBasicAuth(db['username'], db['password'])
+    session.verify = False
+
+    def get(url):
+        resp = session.get(url, timeout=20)
+        resp.raise_for_status()
+        return resp.json()
+
+    ergaenzt = 0
+    fehler: List[str] = []
+    try:
+        lehrer = [get(f"{base_url}/{l['id']}/stammdaten") for l in sorted(get(base_url), key=lambda l: l['id'])]
+        vergeben = {l['kuerzelStatistik'] for l in lehrer if l.get('kuerzelStatistik')}
+        for l in lehrer:
+            if l.get('kuerzelStatistik') or not l.get('kuerzel'):
+                continue
+            resp = session.patch(f"{base_url}/{l['id']}/stammdaten",
+                                 json={'kuerzelStatistik': statistik_kuerzel(l['kuerzel'], vergeben)},
+                                 timeout=20)
+            if resp.status_code in (200, 204):
+                ergaenzt += 1
+            else:
+                fehler.append(f"{l['kuerzel']}: HTTP {resp.status_code} {resp.text[:150]}")
+    except requests.exceptions.RequestException as exc:
+        fehler.append(str(exc))
+
+    for f in fehler[:10]:
+        print(f'❌ {f}')
+    print(f'✓ Statistikkürzel ergänzt: {ergaenzt} Lehrkräfte')
+    return ergaenzt, len(fehler)
 
 
 def populate_lehrer(config, count: int | None = None) -> Tuple[int, int]:
@@ -352,7 +415,8 @@ def populate_lehrer(config, count: int | None = None) -> Tuple[int, int]:
     else:
         print(f"⚠️  {failed} Lehrer konnten nicht erstellt werden")
 
-    return created, failed
+    _, kuerzel_fehler = patch_lehrer_statistikkuerzel(config)
+    return created, failed + kuerzel_fehler
 
 
 if __name__ == '__main__':

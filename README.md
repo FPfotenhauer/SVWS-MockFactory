@@ -338,6 +338,10 @@ Erzeugt realistische Lehrkräfte-Datensätze mit zufällig generierten Daten. Di
 # Schritt 2: Lehrkräfte erstellen (mit Cache-Datei)
 python mockfactory.py --populate-lehrer
 
+# Kürzel für die Statistik (läuft bei --populate-lehrer mit; einzeln für vorhandene Datenbanken):
+# vier Großbuchstaben oder Ziffern aus dem Lehrerkürzel, eindeutig (MUEL, MUE1, ...)
+python mockfactory.py --patch-lehrer-statistikkuerzel
+
 # Schritt 3: Personaldaten hinzufügen (optional, verwendet Cache)
 python mockfactory.py --patch-lehrer-personaldaten
 
@@ -612,6 +616,18 @@ Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung ist die Kursblock
 - Die Noten eines Schülers hängen zusammen: eigenes Leistungsniveau, Stärken und Schwächen je Fach, etwas Streuung je Halbjahr. Das Jahr vor einer Wiederholung ist deutlich schwächer.
 - Wer nicht wiederholt, hat höchstens ein Defizit (unter 5 Punkten) in der EF.2 und höchstens 5 in der Qualifikationsphase, davon höchstens 2 im Leistungskurs.
 - Vorhandene Noten bleiben unverändert.
+
+### Kursunterricht der Jahrgänge 1 bis 10
+
+```bash
+python mockfactory.py --populate-kursunterricht
+```
+
+Im `--full-setup` enthalten. Für jedes Halbjahr der Historie entstehen je Jahrgang klassenübergreifende Kurse mit höchstens 30 Schülern:
+
+- Religion nach Konfession: evangelisch oder katholisch; alle anderen haben ab Klasse 5 Praktische Philosophie, an Grundschulen keinen Unterricht. Die Leistungsdaten samt Note werden neu angelegt.
+- Zweite Fremdsprache (GY, GE): Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben.
+- Die Lehrkraft hat das Fach als Unterrichtsfach; sie bleibt für beide Halbjahre eines Schuljahres gleich. `--populate-lehrer-qualifikation` vergibt dafür auch die Religionsfächer.
 
 ### Logos und Wiedervorlagen
 
