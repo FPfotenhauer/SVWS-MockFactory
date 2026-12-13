@@ -645,6 +645,35 @@ Im `--full-setup` enthalten. Für jedes Halbjahr der Historie entstehen je Jahrg
 - Zweite Fremdsprache (GY, GE): Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben.
 - Die Lehrkraft hat das Fach als Unterrichtsfach; sie bleibt für beide Halbjahre eines Schuljahres gleich. `--populate-lehrer-qualifikation` vergibt dafür auch die Religionsfächer.
 
+### Stundenplan
+
+```bash
+python mockfactory.py --populate-stundenplan
+```
+
+Im `--full-setup` enthalten. Der SVWS-Server rechnet selbst keine Stundenpläne. Deshalb erzeugt `stundenplan.py` einen einfachen, plausiblen Plan für das aktuelle Halbjahr, ohne A/B-Wochen. Gibt es dort schon einen Stundenplan, passiert nichts.
+
+- Zeitraster: Montag bis Freitag ab 8:00 Uhr, 45 Minuten je Stunde und 5 Minuten zum Wechseln. Große Pausen nach der 2. und 4. Stunde, die Mittagspause nach der 6.; die Sek I hat bis zu 8 Stunden, die Oberstufe bis zu 11.
+- Unterricht: Grundlage ist die Unterrichtsverteilung des Servers, also Klassenunterricht und Kurse. Kurse derselben Schiene liegen parallel, jede Stufe der Oberstufe hat ihre eigenen Schienenzeiten. Parallele Grund- und Erweiterungskurse sowie Religion und Wahlpflicht eines Jahrgangs liegen ebenfalls parallel.
+- Verteilung: Mehrere Durchläufe mit verschiedenen Startwerten. Jeder Durchlauf verteilt zuerst gierig und verschiebt danach einzelne Stunden, solange der Plan besser wird; der beste Durchlauf wird übernommen. Lehrkräfte, Klassen und Schüler sind nie doppelt belegt. In der Sek I zählen wenige Freistunden und gleichmäßige Tage, Fächer wie Sport, Kunst und Naturwissenschaften bekommen Doppelstunden.
+- Räume: ein Klassenraum je Klasse der Sek I, Fachräume (Naturwissenschaften, Kunst, Musik, Informatik, Technik, Hauswirtschaft), drei Sporthallenteile und so viele Kursräume, wie die Oberstufe braucht.
+- Pausen: Pausenzeiten, Aufsichtsbereiche (Schulhof, Pausenhalle, Flure, bei Nachmittagsunterricht die Mensa) und Aufsichten. Sie gehen an Lehrkräfte, die direkt vor oder nach der Pause unterrichten, möglichst gleich verteilt.
+- Der Plan wird aktiviert. Stunden, die nicht passen, nennt die Ausgabe.
+
+### Unterrichtsverteilung
+
+```bash
+python mockfactory.py --populate-unterrichtsverteilung
+```
+
+Im `--full-setup` enthalten, nach dem Stundenplan. In der Schule entsteht die Unterrichtsverteilung (UV) zuerst: danach wird die Oberstufe geblockt, zuletzt der Stundenplan gebaut. Die MockFactory baut die UV umgekehrt aus den vorhandenen Daten des aktuellen Halbjahrs. Voraussetzung ist ein aktiver Stundenplan; gibt es für das Halbjahr schon einen Planungsabschnitt, passiert nichts.
+
+- Grunddaten: UV-Fächer und UV-Lehrkräfte. Pflichtstundensoll und Anrechnungsstunden kommen per Server-Import aus den Personalabschnittsdaten. Räume und Zeitraster werden aus dem Stundenplan übernommen, vorhandene Grunddaten wiederverwendet.
+- Stundentafeln je Jahrgang der Sek I: Wochenstunden je Fach aus dem Unterricht des Halbjahrs, gleich für beide Halbjahre. Den Server-Import aus Leistungsdaten nutzen wir nicht, weil er ein vollständiges Schuljahr braucht.
+- Planungsabschnitt: Lehrkräfte, Schüler per Server-Import (legt UV-Klassen mit Schülergruppen an), Zeitraster, Klassenleitungen.
+- Lerngruppen: Klassenunterricht je Klasse und Fach mit Lehrkraft. Kurse kommen per Kursimport wie im Client, jeweils mit Schülergruppe, Lehrkräften und Schienen. Die Oberstufe hat die Schienen ihrer Blockung, je Jahrgang eigene. Kurse der Sek I, die im Stundenplan gleichzeitig liegen (Religion, Wahlpflicht, E/G), bilden ein Band.
+- Unterrichte: eine Einheit je Wochenstunde mit Lage, Raum und Lehrkraft aus dem Stundenplan. Stunden, die der Stundenplan nicht unterbringen konnte, bleiben ohne Lage.
+
 ### Logos und Wiedervorlagen
 
 ```bash

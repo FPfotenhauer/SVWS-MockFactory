@@ -37,6 +37,8 @@ from fachwahlen import populate_fachwahlen
 from blockung import populate_blockung
 from noten_oberstufe import populate_noten_oberstufe
 from kursunterricht import populate_kursunterricht
+from stundenplan import populate_stundenplan
+from unterrichtsverteilung import populate_unterrichtsverteilung
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
 from populate_classes import populate_classes, assign_class_leaders
@@ -350,6 +352,16 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler beim Kursunterricht")
 
+    print("\n[26/26] Stundenplan des aktuellen Halbjahrs...")
+    _, failed = populate_stundenplan(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler beim Stundenplan")
+
+    print("\n[26/26] Unterrichtsverteilung des aktuellen Halbjahrs...")
+    _, failed = populate_unterrichtsverteilung(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei der Unterrichtsverteilung")
+
     print("\n[26/26] Logos und Wiedervorlagen...")
     for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
@@ -534,6 +546,16 @@ def main():
         '--populate-kursunterricht',
         action='store_true',
         help='Kurse für Religion, zweite Fremdsprache und Wahlpflicht in den Jahrgängen 1 bis 10'
+    )
+    parser.add_argument(
+        '--populate-stundenplan',
+        action='store_true',
+        help='Einfacher Stundenplan mit Räumen und Pausenaufsichten für das aktuelle Halbjahr'
+    )
+    parser.add_argument(
+        '--populate-unterrichtsverteilung',
+        action='store_true',
+        help='Unterrichtsverteilung (App Unterrichte) aus Unterricht und Stundenplan des aktuellen Halbjahrs'
     )
     parser.add_argument(
         '--populate-logos',
@@ -760,6 +782,12 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_kursunterricht:
         _, failed = populate_kursunterricht(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_stundenplan:
+        _, failed = populate_stundenplan(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_unterrichtsverteilung:
+        _, failed = populate_unterrichtsverteilung(config)
         return 0 if failed == 0 else 1
     elif args.populate_logos:
         _, failed = populate_logos(config)
