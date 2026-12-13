@@ -245,11 +245,10 @@ def populate_classes(config) -> Tuple[int, int]:
         return 0, 1
     print(f"Schulform: {schulform}")
 
-    # Check if BK/SB (requires Fachklassen data)
+    # BK/SB: Gliederungen, Fachklassen und Klassen nach Bildungsgängen (berufskolleg.py)
     if schulform in ['BK', 'SB']:
-        print(f"⚠️  Schulform '{schulform}' benötigt Fachklassen-Konfiguration in der Datenbank")
-        print("   Klassen-Erstellung für BK/SB wird übersprungen")
-        return 0, 0
+        from berufskolleg import populate_berufskolleg_klassen
+        return populate_berufskolleg_klassen(config, stammdaten)
 
     group = find_schulform_group(schulform, struktur)
     if not group:

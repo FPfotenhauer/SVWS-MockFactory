@@ -462,7 +462,7 @@ Das Programm generiert Klassen dynamisch:
   - **EF, Q1, Q2**: Jeweils **eine Klasse** ohne Suffix (EF, Q1, Q2) mit allen Schülern des Jahrgangs
 - **Haupt-, Real-, Sekundarschulen** (H, SK, R, SR, S, WF): 05-10
 - **PRIMUS, Klinikschule, Volksschule** (PS, KS, V): 01-10
-- **Berufskolleg** (BK, SB): ⚠️ Übersprungen (erfordert Fachklassen-Konfiguration in der Datenbank)
+- **Berufskolleg** (BK, SB): Klassen nach Bildungsgängen, siehe [Berufskolleg](#berufskolleg-bk-und-sb)
 
 **Klassennamen**:
 - Format: `{Prefix}{Jahrgang}{Suffix}` (z.B. "05a", "Fachklasse 01a")
@@ -482,9 +482,24 @@ Das Programm generiert Klassen dynamisch:
 **Spezielle API-Anforderungen**:
 - Organisationsform (Halbtag) und Klassenart (Regelklasse) werden bei Klassen und Lernabschnitten gesetzt, mit der im jeweiligen Schuljahr gültigen Katalog-ID (`klassendaten.py`)
 - Schulformen H/SK/R/SR/S: `idSchulgliederung` wird weggelassen (API-Validierung)
-- Schulformen BK/SB: Benötigen `idBerufsbildendOrganisationsform` und `idFachklasse` (derzeit übersprungen)
+- Schulformen BK/SB: `idSchulgliederung`, `idFachklasse` und `idBerufsbildendOrganisationsform` (`berufskolleg.py`)
 
 **Cache**: `.klassen_cache.json` enthält die Klassen des aktuellen Abschnitts, `.klassen_historie_cache.json` die Klassen aller Abschnitte (für die Klassenleitungen). Beide Dateien werden ignoriert (`.gitignore`).
+
+#### Berufskolleg (BK und SB)
+
+Für Berufskolleg und Förderschule im Bereich Berufskolleg legt `--populate-classes` über `berufskolleg.py` zuerst das Angebot der Schule an, dann die Klassen:
+
+- **Gliederungen:** Die Bildungsgänge, die eine Schule anbieten darf, sollten aus der Schuldatei kommen. Deren Export enthält für Berufskollegs aber keine Gliederungen; der Server legt deshalb bei der Initialisierung nur A01 an. Stehen in der Schuldatei BK-Gliederungen, gelten nur diese. Sonst gilt das Standardangebot (`ANGEBOT` in `berufskolleg.py`). Fehlende Gliederungen werden angelegt (`schule/schulgliederungen/create`).
+- **Fachklassen:** je Bildungsgang eine Fachklasse aus dem Fachklassen-Katalog des Servers, mit dem DQR-Niveau aus `schild3/dqr_niveaus` (`fachklassen/create`).
+- **Angebot nach Schülerzahl:** Runde 1 wird immer angeboten, weitere Runden kommen dazu, solange rechnerisch etwa 22 Schüler je Klasse bleiben.
+
+  | Schulform | Runde 1 | weitere Runden |
+  |---|---|---|
+  | BK | A01 Büromanagement und Industriemechanik (Teilzeit, 3 Jahre), A12 Ausbildungsvorbereitung, B06 Berufsfachschule, C03 Höhere Handelsschule (2 Jahre), D02 berufliches Gymnasium Betriebswirtschaft (3 Jahre), E01 Fachschule Maschinenbautechnik (2 Jahre) | A01 Fachinformatik, B07, C06 Fachoberschule, D02 Mathematik/Informatik; dann A01 Elektronik, A12 Metalltechnik, D01 Kaufmännische Assistenz/AHR, E01 Handelsmanagement |
+  | SB | A12 Ausbildungsvorbereitung, A16 Hauswirtschaft (3 Jahre), B06 Berufsfachschule | A16 Verkauf (2 Jahre), A12 Metalltechnik |
+
+- **Klassen:** Das Kürzel besteht aus Bildungsgang und Einschulungsjahr, z. B. `BM24A`. Eine Klasse behält ihr Kürzel und rückt jedes Schuljahr einen Jahrgang (01, 02, 03) weiter, bis der Bildungsgang endet. Vorgänger- und Folgeklassen sind verknüpft. Die Organisationsform ist Vollzeit bzw. bei dualer Ausbildung Teilzeit-Berufsschule.
 
 
 3. Verwendet deutsche Kindergartennamen (z.B. "Kita Sonnenschein", "Kindergarten Regenbogen")

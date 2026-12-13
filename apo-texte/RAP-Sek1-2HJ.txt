@@ -1,0 +1,1380 @@
+--------------------------------------------------------------------------------
+Hauptbericht: DS_SchuelerDaten
+--------------------------------------------------------------------------------
+procedure GlobalVarsReset;
+begin
+   
+  FG1_6M := 0;
+  FG1_5M := 0;
+  FG2_6M := 0;
+  FG2_5M := 0;
+  FG1_6N := 0;
+  FG1_5N := 0;
+  FG2_6N := 0;
+  FG2_5N := 0;
+  FG1_A := 0;
+  FG2_A := 0;
+  
+  sDefizitFaecherFG1 := '';
+  
+  iAnzFG1OhneNote := 0;
+  iAnzFG2OhneNote := 0;
+  
+  bFoundAGHJ1FG1 := False;
+  bFoundAGHJ1FG2 := False; 
+  bFoundAGHJ2FG1 := False; 
+  bFoundAGHJ2FG2  := False; 
+
+  slRS_FORQ_FG1.Clear;
+  slRS_FORQ_FG2.Clear;
+
+end;
+--------------------------------------------------------------------------------
+function RSGY_NGDE(sJahrgangsstufe : String) : String;
+{
+Diese Funktion versucht ein nicht gemahntes Defizite zu entfernen, wenn es vorhanden ist.
+Bei mehr als einem ungemahnten Defizit wird versucht das Defizit zu entfernen, dass für den Schüler die größte Versetzungsgefährdung darstellt.
+
+Dabei wird auf die globalen Variablen FG1_6M, FG1_6N, FG1_5M, FG1_5N, FG2_6M, FG2_6N, FG2_5M, FG2_5N
+zugegriffen, die die Anzahlen der entsprechenden Defizite enthalten, nachdem LeistungenGruppieren aufgerufen wurde.
+
+Das Ergebnis ist ein String im Format "FG16|FG26|FG15|FG25|FG1_A|FG2_A"  
+}
+
+Var 
+  iFG16, iFG15, iFG26, iFG25 : Integer;   {Anzahl zu wertender Defizite nach Abzug von ungemahnten und ausgeglichenen Defiziten}
+  b1NOffen : Boolean;                     {Gibt an, ob noch ungemahnte Defizite offen sind}
+  
+Begin
+
+  {Variablen initialisieren}
+  b1NOffen := True;
+  iFG16 := 0;
+  iFG15 := 0;
+  iFG26 := 0;
+  iFG25 := 0; 
+
+  If (sJahrgangsstufe = '09') OR (sJahrgangsstufe = '10') Then
+    {In diesen Jgst keine Mahnung notwendig (Vergabe von Abschlüssen), also Defizite zusammenzählen}
+    Begin
+      iFG16 := FG1_6M + FG1_6N;
+      iFG15 := FG1_5M + FG1_5N;
+      iFG26 := FG2_6M + FG2_6N;
+      iFG25 := FG2_5M + FG2_5N;
+      b1NOffen := False;
+    End
+  Else
+    {In den übrigen Jahrgangsstufen fällt ein nicht gemahntes Defizit weg}
+    Begin
+      If (FG1_6N + FG1_5N + FG2_6N + FG2_5N) <= 1 Then
+        {Wenn maximal ein nicht gemahntes Defizit, dann zählen nur die gemahnten Defizite}
+        Begin
+          iFG16 := FG1_6M;
+          iFG15 := FG1_5M;
+          iFG26 := FG2_6M;
+          iFG25 := FG2_5M;
+          b1NOffen := False;
+        End
+      Else
+        {Fälle mit mehr als einem nicht gemahnten Defizit}    
+        Begin
+          
+          {1. SCHRITT: Abfangen der Fälle, die definitiv (d. h. unabhängig von Ausgeich oder NP) eine Nichtversetzung nach sich ziehen würden}
+          
+          {Eine 6 in FG1 heißt nicht versetzt, daher falls möglich entfernen, wenn dies durch ein nicht gemahntes Defizit entstehen würde}
+          If ((FG1_6N >= 1) AND ((FG1_6M + FG1_6N) >= 1) AND b1NOffen) Then 
+            Begin
+              iFG16 := FG1_6M + (FG1_6N - 1);
+              b1NOffen := False;
+              iFG15 := FG1_5M + FG1_5N;
+              iFG26 := FG2_6M + FG2_6N;
+              iFG25 := FG2_5M + FG2_5N;
+            End;
+          
+          {Zwei 6 in FG2 heißt nicht versetzt, daher falls möglich entfernen, wenn dies durch ein nicht gemahntes Defizit entstehen würde}
+          If ((FG2_6N >= 1) AND ((FG2_6M + FG2_6N) >= 2) AND b1NOffen) Then
+            Begin
+              iFG26 := FG2_6M + (FG2_6N - 1);
+              b1NOffen := False;
+              iFG16 := FG1_6M + FG1_6N;
+              iFG15 := FG1_5M + FG1_5N;
+              iFG25 := FG2_5M + FG2_5N;
+            End;
+          
+          {Drei 5 in FG1 heißt nicht versetzt, daher falls möglich entfernen, wenn dies durch ein nicht gemahntes Defizit entstehen würde}
+          If ((FG1_5N >= 1) AND ((FG1_5M + FG1_5N) >= 3) AND b1NOffen) Then
+            Begin
+              iFG15 := FG1_5M + (FG1_5N - 1);
+               b1NOffen := False;
+               iFG16 := FG1_6M + FG1_6N;
+               iFG26 := FG2_6M + FG2_6N;
+               iFG25 := FG2_5M + FG2_5N;
+             End;
+          
+          {Vier 5 in FG2 heißt nicht versetzt, daher falls möglich entfernen, wenn dies durch ein nicht gemahntes Defizit entstehen würde}
+          If ((FG2_5N >= 1) AND ((FG2_5M + FG2_5N) >= 4) AND b1NOffen) Then
+            Begin
+              iFG25 := FG2_5M + (FG2_5N - 1);
+              b1NOffen := False;
+              iFG16 := FG1_6M + FG1_6N;
+              iFG15 := FG1_5M + FG1_5N;
+              iFG26 := FG2_6M + FG2_6N;
+            End;
+                 
+          {2. SCHRITT: keine definitive Entscheidung bisher gefallen, d. h. ungemahntes Defizit kann noch entfernt werden.}
+          {Zur Erinnerung: Es liegen in diesem Bereich mindestens zwei nicht gemahnte Defizite vor und eine nicht gemahnte 6 in FG1 wäre schon entfernt worden}
+                        
+          If b1NOffen Then
+            Begin
+              {Sonderfall 1: Alle ungemahnten Defizite (das wären mind. 2) sind 6 in FG1: in Schritt 1 aussortiert, dann wäre schon b1NOffen=False}
+              {Sonderfall 2: Alle ungemahnten Defizite (das wären mind. 2) sind 6 in FG2: in Schritt 1 aussortiert, dann wäre schon b1NOffen=False}
+                 
+              {Sonderfall 3: Alle ungemahnten Defizite sind 5 in FG1}
+              If ((FG1_6N = 0) AND (FG2_5N = 0) AND (FG2_6N = 0)) Then
+                Begin
+                  iFG15 := FG1_5M + (FG1_5N - 1);
+                  b1NOffen := False;
+                  iFG16 := FG1_6M + FG1_6N;
+                  iFG25 := FG2_5M + FG2_5N;
+                  iFG26 := FG2_6M + FG2_6N;
+                End;
+              
+              {Sonderfall 4: Alle ungemahnten Defizite (5 und/oder 6) sind in FG2}
+              If ((FG1_6N = 0) AND (FG1_5N = 0)) Then
+                Begin
+                  If (FG2_6N >= 1) Then
+                    Begin
+                      iFG26 := FG2_6M + (FG2_6N - 1);
+                      b1NOffen := False;
+                      iFG16 := FG1_6M + FG1_6N;
+                      iFG25 := FG2_5M + FG2_5N;
+                      iFG15 := FG1_5M + FG1_5N;
+                    End
+                  Else
+                    Begin
+                      iFG25 := FG2_5M + (FG2_5N - 1);
+                      b1NOffen := False;
+                      iFG16 := FG1_6M + FG1_6N;
+                      iFG15 := FG1_5M + FG1_5N;
+                      iFG26 := FG2_6M + FG2_6N;
+                    End;
+                End;                                 
+              
+              {Sonderfall 5: Alle ungemahnten Defizite sind nur 5 in FG1 oder FG2, d. h. keine ungemahnten 6}
+              If ((FG1_6N = 0) AND (FG2_6N = 0) AND b1NOffen) Then
+                Begin
+                  {Da 5 in FG1 gefährlicher für Schüler als 5 in FG2 wird vorrangig 5 in FG1 entfernt, falls vorhanden}
+                  If (FG1_5N >= 1) Then
+                    Begin
+                      iFG15 := FG1_5M + (FG1_5N - 1);
+                      b1NOffen := False;
+                      iFG16 := FG1_6M + FG1_6N;
+                      iFG25 := FG2_5M + FG2_5N;
+                      iFG26 := FG2_6M + FG2_6N;
+                    End
+                  Else
+                    Begin
+                      iFG25 := FG2_5M + (FG2_5N - 1);
+                      b1NOffen := False;
+                      iFG16 := FG1_6M + FG1_6N;
+                      iFG15 := FG1_5M + FG1_5N;
+                      iFG26 := FG2_6M + FG2_6N;
+                    End;
+                End;
+                             
+              {Sonderfall 6: Eine 6 in FG2 und keine 5 in FG1 (restlichen nicht gemahnten Defizite liegen also als 5 in FG2)}                             
+              If ((FG1_5N = 0) AND ((FG2_6N = 1) AND b1NOffen)) Then
+                Begin
+                  iFG26 := FG2_6M + (FG2_6N - 1);
+                  b1NOffen := False;
+                  iFG16 := FG1_6M + FG1_6N;
+                  iFG15 := FG1_5M + FG1_5N;
+                  iFG25 := FG2_5M + FG2_5N;                           
+                End;
+              
+              {Sonderfall 7: Eine 6 in FG2 und mind. eine 5 in FG1, dann ist die 5 in FG1 versetzungsgefährdender}                             
+              If ((FG1_5N >= 1) AND ((FG2_6N = 1) AND b1NOffen)) Then
+                Begin
+                  iFG15 := FG1_5M + (FG1_5N - 1);
+                  b1NOffen := False;
+                  iFG16 := FG1_6M + FG1_6N;
+                  iFG26 := FG2_6M + FG2_6N;
+                  iFG25 := FG2_5M + FG2_5N;                           
+                End;
+              
+              {Rest: Eine nicht gemahnte 5 in FG2 entfernen}
+              If ((FG2_5N > 0) AND b1NOffen) Then 
+                Begin
+                  iFG25 := FG2_5M + (FG2_5N - 1);
+                  b1NOffen := False;
+                  iFG16 := FG1_6M + FG1_6N;
+                  iFG15 := FG1_5M + FG1_5N;
+                  iFG26 := FG2_6M + FG2_6N;
+                End;                             
+            
+            End;
+    
+        End;            
+                      
+    End;
+
+  Result := IntToStr(iFG16) + '|' + IntToStr(iFG26) + '|' + IntToStr(iFG15) + '|' + IntToStr(iFG25) + '|' + IntToStr(FG1_A) + '|' + IntToStr(FG2_A);   
+
+End;
+--------------------------------------------------------------------------------
+function GY_CheckVersetzung(sAnzDefAusgl, sJahrgangsstufe : String) : Integer;
+{                                      
+Funktion führt eine Versetzungsprüfung am Gymnasium durch. Basis dafür sind die ermittelten Anzahlen an Defiziten gemäß dem Übergabestring.
+
+Übergabestring sAnzDefAusgl: FG16|FG26|FG15|FG25|FG1A|FG2A
+
+Rückgabewert: 0=nicht versetzt, 1=nicht versetzt mit NP in FG1, 2=nicht versetzt mit NP in FG2, 3=nicht versetzt mit NP in FG1 oder FG2, 4=versetzt
+}
+
+Var
+  Ergebnis : Integer;
+  iFG16, iFG15, iFG26, iFG25, iFG1A, iFG2A : Integer;
+  sHelp : String;
+
+begin
+
+  {Standardergebnis ist 4 = versetzt}
+  Ergebnis := 0;
+  
+  {Werte aus Übergabe ermitteln}
+  sHelp := sAnzDefAusgl;
+  iFG16 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG26 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG15 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG25 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG1A := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG2A := StrToInt(sHelp);
+
+  If ((iFG16 >= 1) Or (iFG15 >= 3) Or (iFG26 >= 2) Or (iFG25 >= 4)) Then 
+    Begin
+      {Nicht versetzt, egal was passiert}
+      Ergebnis := 0;
+    End
+  Else
+    Begin
+      Case iFG15 of
+        0 : Begin 
+              Case iFG26 of 
+              0 : Begin
+                    Case iFG25 of 
+                      0 : { 0-0-0 } Ergebnis := 4;
+                      1 : { 0-0-1 } Ergebnis := 4;
+                      2 : { 0-0-2 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 4 Else Ergebnis := 2;
+                      3 : { 0-0-3 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 2 Else Ergebnis := 0;
+                    End;
+                  End;
+              1 : Begin
+                    Case iFG25 of
+                      0 : { 0-1-0 } Ergebnis := 4;
+                      1 : { 0-1-1 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 4 Else Ergebnis := 2;
+                      2 : { 0-1-2 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 2 Else Ergebnis := 0;
+                      3 : { 0-1-3 } Ergebnis := 0;
+                    End;
+                  End;
+              End;
+            End;
+          
+        1 : Begin
+              Case iFG26 of
+              0 : Begin
+                    Case iFG25 of
+                      0 : { 1-0-0 } If iFG1A > 0 Then Ergebnis := 4 Else Ergebnis := 1;
+                      1 : { 1-0-1 } If iFG1A > 0 Then Ergebnis := 3 Else Ergebnis := 1;
+                      2 : { 1-0-2 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 1 Else Ergebnis := 0;
+                      3 : { 1-0-3 } Ergebnis := 0;
+                    End;
+                  End;
+              1 : Begin
+                    Case iFG25 of
+                      0 : { 1-1-0 } Ergebnis := 1;
+                      1 : { 1-1-1 } If ((iFG1A + iFG2A) >= 1) Then Ergebnis := 1 Else Ergebnis := 0;
+                      2 : { 1-1-2 } Ergebnis := 0;
+                      3 : { 1-1-3 } Ergebnis := 0;
+                    End;
+                  End;
+              End;
+            End;
+          
+        2 : Begin
+              If ((iFG25 = 0) And (iFG26 = 0)) Then   { 2-0-0 }
+                Begin
+                  If iFG1A > 0 Then Ergebnis := 1 Else Ergebnis := 0;
+                End
+              Else                                    { 2-x-x }
+                Begin
+                  Ergebnis := 0;
+                End;
+              End;
+            End;
+  End;
+  
+  {Klasse 5 - Automatischer Übergang in der Erprobungsstufe}
+  If sJahrgangsstufe = '05' Then Ergebnis := 4;
+  
+  {Klasse 6 - keine Nachprüfungsmöglichkeit, dann nicht versetzt}
+  If ((sJahrgangsstufe = '06') AND (Ergebnis <> 4)) Then Ergebnis := 0;
+     
+  Result := Ergebnis; 
+
+end;
+--------------------------------------------------------------------------------
+function RS_CheckVersetzung(sAnzDefAusgl, sJahrgangsstufe : String) : Integer;
+{                                      
+Funktion führt eine Versetzungsprüfung am Realschule durch. Basis dafür sind die ermittelten Anzahlen an Defiziten gemäß dem Übergabestring.
+
+Übergabestring sAnzDefAusgl: FG16|FG26|FG15|FG25|FG1A|FG2A
+
+Rückgabewert: 0=nicht versetzt, 1=nicht versetzt mit NP in FG1, 2=nicht versetzt mit NP in FG2, 3=nicht versetzt mit NP in FG1 oder FG2, 4=versetzt
+}
+
+Var
+  Ergebnis : Integer;
+  iFG16, iFG15, iFG26, iFG25, iFG1A, iFG2A : Integer;
+  sHelp : String;
+
+begin
+
+  {Standardergebnis ist 4 = versetzt}
+  Ergebnis := 0;
+  
+  {Werte aus Übergabe ermitteln}
+  sHelp := sAnzDefAusgl;
+  iFG16 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG26 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG15 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG25 := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG1A := StrToInt(Copy(sHelp,1,Pos('|',sHelp) - 1));
+  sHelp := Copy(sHelp, Pos('|',sHelp) + 1, Length(sHelp));
+  iFG2A := StrToInt(sHelp);
+
+  If ((iFG16 >= 1) Or (iFG15 >= 3) Or (iFG26 >= 2) Or (iFG25 >= 4)) Then 
+    Begin
+      {Nicht versetzt, egal was passiert}
+      Ergebnis := 0;
+    End
+  Else
+    Begin
+      Case iFG15 of
+        0 : Begin 
+              Case iFG26 of 
+              0 : Begin
+                    Case iFG25 of 
+                      0 : { 0-0-0 } Ergebnis := 4;
+                      1 : { 0-0-1 } Ergebnis := 4;
+                      2 : { 0-0-2 } If ((iFG1A + iFG2A) > 0) Then Ergebnis := 4 Else Ergebnis := 2;
+                      3 : { 0-0-3 } If ((iFG1A + iFG2A) > 0) Then Ergebnis := 2 Else Ergebnis := 0;
+                    End;
+                  End;
+              1 : Begin
+                    Case iFG25 of
+                      0 : { 0-1-0 } Ergebnis := 4;
+                      1 : { 0-1-1 } If ((iFG1A + iFG2A) > 0) Then Ergebnis := 4 Else Ergebnis := 2;
+                      2 : { 0-1-2 } If ((iFG1A + iFG2A) > 0) Then Ergebnis := 2 Else Ergebnis := 0;
+                      3 : { 0-1-3 } Ergebnis := 0;
+                    End;
+                  End;
+              End;
+            End;
+          
+        1 : Begin
+              Case iFG26 of
+              0 : Begin
+                    Case iFG25 of
+                      0 : { 1-0-0 } If iFG1A > 0 Then Ergebnis := 4 Else Ergebnis := 1;
+                      1 : { 1-0-1 } If iFG1A > 0 Then Ergebnis := 4 Else Ergebnis := 1;
+                      2 : { 1-0-2 } If iFG1A > 0 Then 
+                                      Ergebnis := 3 
+                                    Else If iFG2A > 0 Then 
+                                      Ergebnis := 1 
+                                    Else 
+                                      Ergebnis := 0;
+                      3 : { 1-0-3 } Ergebnis := 0;
+                    End;
+                  End;
+              1 : Begin
+                    Case iFG25 of
+                      0 : { 1-1-0 } If iFG1A > 0 Then Ergebnis := 4 Else Ergebnis := 1;
+                      1 : { 1-1-1 } If iFG1A > 0 Then 
+                                      Ergebnis := 3 
+                                    Else If iFG2A > 0 Then 
+                                      Ergebnis := 1 
+                                    Else 
+                                      Ergebnis := 0;
+                      2 : { 1-1-2 } Ergebnis := 0;
+                      3 : { 1-1-3 } Ergebnis := 0;
+                    End;
+                  End;
+              End;
+            End;
+          
+        2 : Begin
+              Case iFG26 of
+              0 : Begin
+                    Case iFG25 of
+                      0 : { 2-0-0 } If iFG1A > 0 Then Ergebnis := 1 Else Ergebnis := 0;
+                      1 : { 2-0-1 } If iFG1A > 0 Then Ergebnis := 1 Else Ergebnis := 0;
+                      2 : { 2-0-2 } Ergebnis := 0;
+                      3 : { 2-0-3 } Ergebnis := 0;
+                    End;
+                  End;
+              1 : Begin
+                    Case iFG25 of
+                      0 : { 2-1-0 } If iFG1A > 0 Then Ergebnis := 1 Else Ergebnis := 0;
+                      1 : { 2-1-1 } Ergebnis := 0;
+                      2 : { 2-1-2 } Ergebnis := 0;
+                      3 : { 2-1-3 } Ergebnis := 0;
+                    End;
+                  End;
+              End;
+            End;
+      End;
+    End;
+  
+  {Klasse 5 - Automatischer Übergang in der Erprobungsstufe}
+  If sJahrgangsstufe = '05' Then Ergebnis := 4;
+  
+  {Klasse 6 - keine Nachprüfungsmöglichkeit, dann nicht versetzt}
+  If ((sJahrgangsstufe = '06') AND (Ergebnis <> 4)) Then Ergebnis := 0;
+     
+  Result := Ergebnis; 
+
+end;
+--------------------------------------------------------------------------------
+function RS_CheckFORQ(iBeurteilungFOR : Integer): Integer;
+{                                      
+Funktion, die prüft, ob ein Schüler an der Realschule die Berechtigung zum Besuch der gymnasialen Oberstufe erlangt hat, §41 APO-SI
+
+Übergabewert enthält den Wert von RS_CheckVersetzung
+
+Rückgabewert: 0=keine FORQ, 2=FORQ mit NP in FG2, 4=FORQ
+}
+
+Var
+  I, iMax : Integer;
+  iAnzPosFG1, iAnzPosFG2, iAnzNegFG14, iAnzNegFG15, iAnzNegFG24, iAnzNegFG25 : Integer;
+  bNP_FG2_OK : Boolean;
+  Ergebnis : Integer;
+     
+begin
+
+  {Standardergebnis ist der Wert für die FOR}
+  Ergebnis := iBeurteilungFOR;
+
+  iAnzPosFG1 := 0;
+  iAnzNegFG14 := 0;
+  iAnzNegFG15 := 0;
+  iAnzPosFG2 := 0;
+  iAnzNegFG24 := 0;
+  iAnzNegFG25 := 0;
+  
+  bNP_FG2_OK := False;
+ 
+  {Positive und negative Wertungen bzgl. FORQ in den Fächern D,M,E sammeln}
+  iMax := slRS_FORQ_FG1.Count - 1;
+  For I:= 0 To iMax Do
+    Begin
+      If ((slRS_FORQ_FG1[I] = '1') OR (slRS_FORQ_FG1[I] = '2')) Then
+        iAnzPosFG1 := iAnzPosFG1 + 1
+      Else If (slRS_FORQ_FG1[I] = '4') Then
+        iAnzNegFG14 := iAnzNegFG14 + 1
+      Else If ((slRS_FORQ_FG1[I] = '5') Then
+        iAnzNegFG15 := iAnzNegFG15 + 1
+      Else If ((slRS_FORQ_FG1[I] = '6') Then
+        Ergebnis := 0;
+    End;
+ 
+  {Positive und negative Wertungen bzgl. FORQ in allen anderen Fächern sammeln}
+  iMax := slRS_FORQ_FG2.Count - 1;
+  For I:= 0 To iMax Do
+    Begin
+       If ((slRS_FORQ_FG2[I] = '1') OR (slRS_FORQ_FG2[I] = '2')) Then
+        iAnzPosFG2 := iAnzPosFG2 + 1
+      Else If (slRS_FORQ_FG2[I] = '4') Then
+        iAnzNegFG24 := iAnzNegFG24 + 1
+      Else If (slRS_FORQ_FG2[I] = '5') Then
+        iAnzNegFG25 := iAnzNegFG25 + 1
+      Else If (slRS_FORQ_FG2[I] = '6') Then
+        Ergebnis := 0;
+    End;
+  
+  {ShowMessage(IntToStr(iAnzPosFG1) + ' ' + IntToStr(iAnzNegFG14) + ' ' + IntToStr(iAnzNegFG15) + ' ' + IntToStr(iAnzPosFG2) + ' ' + IntToStr(iAnzNegFG24) + ' ' + IntToStr(iAnzNegFG25));}
+  
+  If Ergebnis = 4 Then
+    {FOR erhalten, nun noch Q-Vermerk prüfen und dafür evtl. NP ermitteln}
+    Begin
+      If RS_CheckFORQBewertung(iAnzPosFG1, iAnzNegFG14, iAnzNegFG15, iAnzPosFG2, iAnzNegFG24, iAnzNegFG25) Then 
+        Ergebnis := 4
+      Else
+        {Evtl. kann FORQ durch Nachprüfung in FG2 erreicht werden. In D,M,E nicht möglich, da dies in der 10. Klasse Fächer der ZP sind.}
+        Begin
+        
+          If (iAnzNegFG25 > 0) Then
+            {Prüfen der FG2 auf NP}
+            Begin
+              iAnzNegFG24 := iAnzNegFG24 + 1;
+              iAnzNegFG25 := iAnzNegFG25 - 1; 
+              bNP_FG2_OK := RS_CheckFORQBewertung(iAnzPosFG1, iAnzNegFG14, iAnzNegFG15, iAnzPosFG2, iAnzNegFG24, iAnzNegFG25);
+              iAnzNegFG24 := iAnzNegFG24 - 1;
+              iAnzNegFG25 := iAnzNegFG25 + 1; 
+            End;
+            
+          If ((iAnzNegFG24 > 0) AND (NOT bNP_FG2_OK)) Then
+            {Prüfen der FG2 auf NP}
+            Begin
+              iAnzNegFG24 := iAnzNegFG24 - 1;
+              bNP_FG2_OK := RS_CheckFORQBewertung(iAnzPosFG1, iAnzNegFG14, iAnzNegFG15, iAnzPosFG2, iAnzNegFG24, iAnzNegFG25);
+              iAnzNegFG24 := iAnzNegFG24 + 1;
+            End;
+         
+          {Auswertung der NP bzgl FORQ}  
+          If bNP_FG2_OK Then
+            Ergebnis := 2
+          Else
+            Ergebnis := 0;
+            
+        End; 
+    End
+  Else 
+    {FOR nicht erhalten, aber noch NP möglich. Dennoch keine FORQ, da entweder zu viele 5 oder weniger 5 und der Rest 4}
+    Ergebnis := 0;
+
+  Result :=  Ergebnis;
+
+end;
+--------------------------------------------------------------------------------
+function RS_CheckFORQBewertung(iAnzPosFG1, iAnzNegFG14, iAnzNegFG15, iAnzPosFG2, iAnzNegFG24, iAnzNegFG25 : Integer) : Boolean;
+{                                      
+Funktion, die bewertet, ob ein Schüler an der Realschule die Berechtigung zum Besuch der gymnasialen Oberstufe erlangt hat, §41 APO-SI
+
+Übergabewert enthält die in RS_CheckFORQ gesammelten positiven und negativen Wertungen für die FORQ
+}
+
+Var
+  bResult : Boolean;
+
+begin
+
+  {Qualifiziert: JA als Standardwert setzen}
+  bResult := True;
+
+  {Fächer D,M,E prüfen}
+  bResult := (((iAnzPosFG1 - iAnzNegFG14) >= 0) AND (iAnzNegFG15 = 0));
+
+  {Alle anderen Fächer prüfen}
+  If bResult Then
+    Begin 
+      {Maximalzahl unzureichender Fächer prüfen}   
+      bResult := (bResult AND (iAnzNegFG25 <= 1));
+      bResult := (bResult AND ((iAnzNegFG24 + iAnzNegFG25) <= 3));
+      {Prüfen, ob Ausgleiche vorhanden}
+      bResult := (bResult AND ((iAnzPosFG2 + (iAnzPosFG1 - iAnzNegFG14) - (iAnzNegFG24 + iAnzNegFG25)) >= 0));
+    End;
+      
+  Result :=  bResult;
+
+end;	
+--------------------------------------------------------------------------------
+procedure Variables;
+var
+  {Variable zur Festlegung der eigenen Berechung}
+  UseOwnCalc : Boolean;
+  bShowErgaenzungsUnterricht : Boolean;
+  sSchulform : String; 
+  
+  {Variablen für Anzeige der Abgänger}
+  iAbgaenger : Integer;
+  
+  {Variablen für die eigene Versetzungsberechung} 
+  FG1_6M, FG1_5M, FG2_6M, FG2_5M, FG1_6N, FG1_5N, FG2_6N, FG2_5N, FG1_A, FG2_A : Integer;
+  sDefizitFaecherFG1 : String;
+  iAnzFG1OhneNote, iAnzFG2OhneNote : Integer;
+  {Variablen für FORQ}
+  slRS_FORQ_FG1 : TStringList;
+  slRS_FORQ_FG2 : TStringList;
+  {Variablen für die 2. Fremdsprache an der Realschule. Ist in der 6. Klasse nicht neg. versetzungswirksam}
+  sRSZweiteFSFaecher : String;
+  sRSZweiteFSNote : String;
+  
+  {Farben für die Hervorherbung bestimmter Noten}
+  bFoundAGHJ1FG1, bFoundAGHJ1FG2, bFoundAGHJ2FG1, bFoundAGHJ2FG2 : Boolean; 
+  iColMahnung, iColDefizit, iColAusgleich, iColWarnhinweis, iColPruefung, iColAbgaenger, iColBem, iColASV, iColAUE : Integer;     
+
+begin
+
+end;
+--------------------------------------------------------------------------------
+procedure GlobalOnCreate;
+begin
+
+   { Report-Version: 25. Juni 2012, erstellt durch Michael Plümper. }
+
+  {#################################################################################################################}
+  {### Einstellungen für den Report festlegen - Änderungen möglich #################################################}  
+  {#################################################################################################################}
+   
+  {### Bei den folgenden Einstellungen Werte ohne Leerzeichen durch Komma getrennt angeben #########################}
+  {### Fächer der Fächergruppen und Kursarten definieren ###########################################################}
+  
+  { Fächer der Fächergruppe 1 festlegen: }
+  { Es werden alle Fächer angezeigt deren Fachkürzel hier genannt ist ... } 
+  Report.Parameters.Items['FaecherFG1'].AutoSearchSettings.SearchExpression := 'D,M,E,E5,F,F5,F6,F7,L,L5,L6,L7';
+  { ... ODER Kursart hier genannt ist}
+  Report.Parameters.Items['KursartenFG1'].AutoSearchSettings.SearchExpression := 'WPI,WPIGY,WP1FS,WP1NT,WP1SW,WP1MU';
+  { ... UND deren Kursart NICHT mit den im Folgenden genannten übereinstimmt}
+  Report.Parameters.Items['KursartenNotFG1'].AutoSearchSettings.SearchExpression := 'EES,EGS1,FOGT,ZUV,AGGT';
+                                                                                      
+  { Fächer der Fächergruppe 2 festlegen: }
+  { Es werden nur die Fächer in Fächergruppe 2 angezeigt, deren Kursart mit einer der folgenden Kursarten übereinstimmt ...}  
+  Report.Parameters.Items['KursartenFG2'].AutoSearchSettings.SearchExpression := 'PUK,PUT,WPII,FS3,F3';
+  { ... UND deren Fachkürzel NICHT mit den im Folgenden genannten übereinstimmt }
+  Report.Parameters.Items['FaecherNotFG2'].AutoSearchSettings.SearchExpression := 'D,M,E,E5,F,F5,F6,F7,L,L5,L6,L7';
+  
+  { Kursarten, die im Bereich Ergänzungsunterricht aufgeführt werden sollen }
+  Report.Parameters.Items['KursartenFoerderung'].AutoSearchSettings.SearchExpression := 'EES,EGS1,FOGT,ZUV';
+
+  { Zweite Fremdsprache an der Realschule (müssen oben FG1 zugeordnet werden). Bei mehreren FS diese durch Komma getrennt angeben. }
+  sRSZweiteFSFaecher := 'F,F6,F7';
+
+  { Ergänzungsunterricht anzeigen, Wert kann True oder False sein }
+  bShowErgaenzungsUnterricht := False;
+
+  { Der Report gibt, unabhängig vom gewählten Schuljahr, alle SuS aus, die AKTUELL den Status Aktiv haben. }
+  { Zusätzlich kann er aber auch die SuS mit dem AKTUELLEN Status Abgänger berücksichtigen. Wählen Sie dazu }
+  { folgende Einstellung: 0 = nie Abgänger zeigt, 1 = nur in vergangenen Schuljahren, 2 = immer Abgänger zeigen }
+  iAbgaenger := 1;  
+
+  {### Farben für die Hervorherbung bestimmter Noten ###############################################################}
+  iColMahnung := RGB(255,150,70);
+  iColDefizit := RGB(255,64,64);
+  iColAusgleich := RGB(146,208,80);
+  iColWarnhinweis := RGB(255,204,0);   {Betrifft z. B. minimale Kurszahlen, fehlende Noten, falsche Note im VTF und ähnliches } 
+  iColPruefung := RGB(0,112,192);
+  iColAbgaenger := RGB(255,235,175);   {Farbe zum Hinterlegen von Schülern mit dem Status Abgänger }
+  iColBem := RGB(105,205,255);
+  iColASV := RGB(255,225,105);
+  iColAUE := RGB(146,208,80);
+
+  { Der Report benötigt eine enge Schrift, diese wird hier gesetzt. Wenn Sie eine andere Schrift im Report verwenden möchten, }
+  { können Sie hier den Namen eintragen, oder Sie kommentieren den Befehl durch Umschließen mit geschweiften Klammern aus. }
+  { Sofern hier eine Schrift gesetzt wird, sind alle Schriftzuweisungen im Report wirkungslos. }   
+  { SetFont(Report, 'Arial Narrow'); }
+  
+  { Dieser Report besitzt eine eigene, unabhängig Kontrollberechnung für die Versetzung und den Abschluss. } 
+  { Differenzen zwischen dieser und der Schild-Berechnung werden durch den Hinweis "Prüfen" markiert. }
+  { Diese Berechnung ist ohne Gewähr und ersetzt nicht die Prüfung durch die betreuende Lehrkraft }
+  { Werden zurückliegende Jahre geprüft, so wird dennoch nur die aktuell gültige APO-S-I herangezogen, so dass Fehler }
+  { auftreten können. }
+  UseOwnCalc := Bestaetigung('Dieser Bericht setzt voraus, dass die Versetzungs- und Abschlussberechnung in Schild durchgeführt wurde.' + Chr(10) + Chr(13) + Chr(10) + Chr(13) +
+                             'Zusätzlich besitzt der Bericht eine eigene, unabhängige Berechnung für die Versetzung bzw. die FOR (Realschule). ' +
+                             'Diese Berechnung ist ohne Gewähr und ersetzt nicht die Prüfung durch die betreuende Lehrkraft. ' + 
+                             'Abweichungen des Ergebnisses von den in SchILD eingetragenen Werten werden durch den Hinweis "Prüfen" gekennzeichnet.' + Chr(10) + Chr(13) + Chr(10) + Chr(13) +
+                             'Wünschen Sie eine entsprechende Anzeige?');        
+
+
+  {#################################################################################################################}
+  {### Parametereinstellungen für Datenquellen - Änderungen NICHT sinnvoll #########################################}  
+  {#################################################################################################################}
+    
+  {### Unterscheidung in Halbjahres- und Quartalsbetrieb ###########################################################}
+  
+  If EigeneSchule['AnzahlAbschnitte'] = 2 Then
+    Begin
+      Report.Parameters.Items['Schuljahr'].AutoSearchSettings.SearchExpression := IntToStr(EigeneSchule['Schuljahr']);
+      Report.Parameters.Items['Abschnitt1'].AutoSearchSettings.SearchExpression := '1';
+      Report.Parameters.Items['Abschnitt2'].AutoSearchSettings.SearchExpression := '2';
+    End
+  Else
+    Begin
+      Report.Parameters.Items['Schuljahr'].AutoSearchSettings.SearchExpression := IntToStr(EigeneSchule['Schuljahr']);
+      Report.Parameters.Items['Abschnitt1'].AutoSearchSettings.SearchExpression := '2';
+      Report.Parameters.Items['Abschnitt2'].AutoSearchSettings.SearchExpression := '4';
+    End; 
+
+  {### Schulform und Jahrgangsstufen, die beim Start im Filterdialog angezeigt werden sollen. #######################}
+  sSchulform := EigeneSchule['SchulformKrz'];
+  
+  If sSchulform = 'GY' Then 
+    Report.Parameters.Items['Jahrgangsstufen'].AutoSearchSettings.SearchExpression := '05,06,07,08,09,10'
+  Else  
+    Report.Parameters.Items['Jahrgangsstufen'].AutoSearchSettings.SearchExpression := '05,06,07,08,09,10';
+    
+  {### Stringlisten für Bewertungen der Fächer bei der Beurteilung der Berechtigung zur GOSt an Realschule ##########}
+  slRS_FORQ_FG1 := TStringList.Create;
+  slRS_FORQ_FG2 := TStringList.Create;
+  
+end;
+--------------------------------------------------------------------------------
+procedure GlobalOnDestroy;
+begin
+  slRS_FORQ_FG1.Free;
+  slRS_FORQ_FG2.Free;
+end;
+--------------------------------------------------------------------------------
+procedure SystemVariableDruckdatumOnGetText(var Text: String);
+begin
+
+  Text := 'Gedruckt am ' + Text + ' von ' + SchildUmgebung['Login_name'];
+  
+end;
+--------------------------------------------------------------------------------
+procedure LabelHeaderOnGetText(var Text: String);
+begin
+
+  Text := 'Klasse ' + Report.DataPipeline['Klasse'] + ' - Leistungen und Versetzung ' + SchuljahrToStrEx(Report.DataPipeline['Jahr'],2,'Schuljahr %d/%2d, %d. Halbjahr',False); 
+
+end;
+--------------------------------------------------------------------------------
+procedure LabelKLOnGetText(var Text: String);
+begin
+
+  Text := Report.DataPipeline['KLAnrede'] + ' ' + Copy(Report.DataPipeline['KLVorname'],1,1) + '. ' + Report.DataPipeline['KLNachname'];
+  
+  If Report.DataPipeline['SKLKrz'] <> '' Then Text := Text + ' - ' + Report.DataPipeline['SKLAnrede'] + ' ' + Copy(Report.DataPipeline['SKLVorname'],1,1) + '. ' + Report.DataPipeline['SKLNachname'];   
+
+end;
+--------------------------------------------------------------------------------
+procedure DBTextVersetzungsentscheidungOnGetText(var Text: String);
+begin
+
+  If Text = 'N' Then Text := 'Nicht versetzt ¹';
+  If Text = 'NP' Then Text := 'Nicht versetzt, Nachprüfung möglich ¹'; 
+  If Text = 'V' Then Text := 'Versetzt ¹';
+  If Text = 'VV' Then Text := 'Vorversetzt ¹'; 
+  If Text = 'FR' Then Text := 'Freiwilliger Rückgang ¹';
+  If Text = 'A' Then Text := 'Abschluss ¹'; 
+
+end;
+--------------------------------------------------------------------------------
+procedure DetailAfterGenerate;
+var
+  ErgebnisNGD : String;
+  ErgebnisCV : Integer;
+  ErgebnisFORQ : Integer;
+  sFG1Defizite : String;
+
+begin
+  
+  If DS_SchuelerDaten['Status'] = 2 Then
+    Begin
+      Detail.Background1.Brush.Color := clWhite;
+      Detail.Background1.Brush.Style := bsClear;
+    End
+  Else
+    Begin
+      Detail.Background1.Brush.Color := iColAbgaenger;
+      Detail.Background1.Brush.Style := bsSolid;
+    End;
+   
+  If UseOwnCalc Then
+    Begin
+     
+      If ((iAnzFG1OhneNote > 0) OR (iAnzFG2OhneNote > 2)) Then
+        {Für Prognose fehlen zu viele Fächer}
+        Begin
+          LabelEigenesErgebnis.Caption := 'Berechnung aufgrund zu vieler nicht bewerteter Fächer nicht möglich.';
+          LabelEigenesErgebnis.Font.Color := iColDefizit;          
+        End
+      Else
+        Begin 
+                
+          {Gymnasium}
+          If sSchulform = 'GY' Then
+            Begin 
+              ErgebnisNGD := RSGY_NGDE(Report.DataPipeline['ASDJahrgang']);
+              ErgebnisCV := GY_CheckVersetzung(ErgebnisNGD, Report.DataPipeline['ASDJahrgang']);
+              
+              If DS_SchuelerDaten['ASDJahrgang'] = '10' Then
+                Begin
+                  {Prüfen, ob das WP-Fach Defizit in FG1 ist, falls nicht, dann keine NP möglich in FG1, da ZP-Fächer keine Nachprüfungsfächer}
+                  {Entferne dazu alle ZP10-Fächer aus der Liste Defizite und schaue, ob ein WP-Fach übrig bleibt}
+                  sFG1Defizite := sDefizitFaecherFG1;
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'D', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'M', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'E', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'E5', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, ',', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, ' ', '');
+                  
+                  Case ErgebnisCV Of
+                    0 : LabelEigenesErgebnis.Caption := 'Nicht versetzt';
+                    1 : Begin
+                          If Length(Trim(sFG1Defizite)) = 0 Then // Keine Nachprüfung in FG1 möglich, da kein Fach außerhalb der ZP10 dafür vorhanden ist.
+                            begin
+                              ErgebnisCV := 0;
+                              LabelEigenesErgebnis.Caption := 'Nicht versetzt';
+                            end                        
+                          Else
+                            LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 möglich';
+                        End;
+                    2 : LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG2 möglich';
+                    3 : Begin
+                          If Length(Trim(sFG1Defizite)) = 0 Then // Keine Nachprüfung in FG1 möglich, da kein Fach außerhalb der ZP10 dafür vorhanden ist.
+                            LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG2 möglich'
+                          Else
+                            LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 oder FG2 möglich';   
+                        End;
+                    4 : LabelEigenesErgebnis.Caption := 'Versetzt';
+                  End;  
+                End
+              Else
+                Begin
+                  Case ErgebnisCV Of
+                    0 : LabelEigenesErgebnis.Caption := 'Nicht versetzt';
+                    1 : LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 möglich';
+                    2 : LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG2 möglich';
+                    3 : LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 oder FG2 möglich';   
+                    4 : LabelEigenesErgebnis.Caption := 'Versetzt';
+                  End;
+                End;
+              
+              LabelWarnung.Visible := ((Report.DataPipeline['VersetzungKrz'] = 'N') AND (ErgebnisCV > 0));
+              LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = 'V') AND (ErgebnisCV < 4));
+              LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = 'NP') AND ((ErgebnisCV = 0) OR (ErgebnisCV = 4)));
+              LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = '');
+            End
+            
+          {Realschule}
+          Else If sSchulform = 'R' Then
+            Begin 
+              ErgebnisNGD := RSGY_NGDE(Report.DataPipeline['ASDJahrgang']);
+              ErgebnisCV := RS_CheckVersetzung(ErgebnisNGD, Report.DataPipeline['ASDJahrgang']);
+    
+              If DS_SchuelerDaten['ASDJahrgang'] = '10' Then
+                Begin
+                  ErgebnisFORQ := RS_CheckFORQ(ErgebnisCV);
+                  
+                  {Prüfen, ob das WP-Fach Defizit in FG1 ist, falls nicht, dann keine NP möglich in FG1, da ZP-Fächer keine Nachprüfungsfächer}
+                  {Entferne dazu alle ZP10-Fächer aus der Liste Defizite und schaue, ob ein WP-Fach übrig bleibt}
+                  sFG1Defizite := sDefizitFaecherFG1;
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'D', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'M', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'E', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, 'E5', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, ',', '');
+                  sFG1Defizite := ReplaceTextEx(sFG1Defizite, ' ', '');
+
+                  Case ErgebnisCV Of
+                    0 : Begin
+                          LabelEigenesErgebnis.Caption := 'Keine FOR';
+                          LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                        End;                      
+                    1 : Begin
+                          If Length(Trim(sFG1Defizite)) = 0 Then  // kein WP-Fach in FG1 als Nachprüfungsfach
+                            Begin
+                              LabelEigenesErgebnis.Caption := 'Keine FOR (keine NP-Möglichkeit, da keine NP in ZP10-Fächern)';
+                              LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                              ErgebnisCV := 0;                              
+                            End
+                          Else
+                            Begin
+                              LabelEigenesErgebnis.Caption := 'Keine FOR, NP in FG1 möglich';
+                              LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                            End;
+                        End;
+                    2 : Begin
+                          LabelEigenesErgebnis.Caption := 'Keine FOR, NP in FG2 möglich';
+                          LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                        End;
+                    3 : Begin
+                          If Length(Trim(sFG1Defizite)) = 0 Then  // kein WP-Fach in FG1 als Nachprüfungsfach
+                            Begin
+                              LabelEigenesErgebnis.Caption := 'Keine FOR, NP in FG2 möglich (keine NP-Möglichkeit in FG1, da keine NP in ZP10-Fächern)';
+                              LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                              ErgebnisCV := 2;
+                            End
+                          Else
+                            Begin
+                              LabelEigenesErgebnis.Caption := 'Keine FOR, NP in FG1 oder FG2 möglich';
+                              LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                            End;
+                        End;    
+                    4 : Begin
+                          LabelEigenesErgebnis.Caption := 'FOR';
+                          Case ErgebnisFORQ Of
+                            0 : LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ';
+                            1 : LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ, NP in D, M, E möglich';
+                            2 : LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ, NP möglich außer in D, M, E';
+                            3 : LabelEigenesErgebnisAbschluss.Caption := 'Keine FORQ, NP D, M, E oder sonst. Fächern möglich';
+                            4 : LabelEigenesErgebnisAbschluss.Caption := 'FORQ';
+                          End;
+                        End;
+                  End; 
+
+                  LabelWarnung.Visible := ((ErgebnisCV = 4) AND ((Pos('FOR', Report.DataPipeline['Abschluss']) = 0)) OR (Report.DataPipeline['Abschluss'] = ''));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((ErgebnisCV < 4) AND (Pos('FOR', Report.DataPipeline['Abschluss']) > 0));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((ErgebnisFORQ = 4) AND ((Pos('FORQ', Report.DataPipeline['Abschluss']) = 0)) OR (Report.DataPipeline['Abschluss'] = ''));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((ErgebnisFORQ < 4) AND (Pos('FORQ', Report.DataPipeline['Abschluss']) > 0));
+                  
+                End
+              Else 
+                Begin
+                  Case ErgebnisCV Of
+                    0 : LabelEigenesErgebnis.Caption := 'Nicht versetzt';
+                    1 : Begin 
+                          LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 möglich';
+                        End;
+                    2 : Begin 
+                          LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG2 möglich';
+                        End;
+                    3 : Begin 
+                          LabelEigenesErgebnis.Caption := 'Nicht versetzt, NP in FG1 oder FG2 möglich';
+                        End; 
+                    4 : LabelEigenesErgebnis.Caption := 'Versetzt';
+                  End;
+                  
+                  LabelWarnung.Visible := ((Report.DataPipeline['VersetzungKrz'] = 'N') AND (ErgebnisCV > 0));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = 'V') AND (ErgebnisCV < 4));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = 'NP') AND ((ErgebnisCV = 0) OR (ErgebnisCV = 4)));
+                  LabelWarnung.Visible := LabelWarnung.Visible OR ((Report.DataPipeline['VersetzungKrz'] = '');
+                  
+                End;  
+            End;
+        End;
+    End;
+      
+end;
+--------------------------------------------------------------------------------
+procedure DetailBeforeGenerate;
+begin
+
+  GlobalVarsReset;
+  
+  {Notwendig, damit Anzeige immer korrekt erfolgt}
+  LabelWarnung.Visible := UseOwnCalc;
+  
+  LabelEigenesErgebnis.Caption := '';
+  LabelEigenesErgebnisAbschluss.Caption := '';
+  LabelEigenesErgebnis.Font.Color := iColPruefung;
+   
+end;
+--------------------------------------------------------------------------------
+procedure ReportBeforePrint;
+begin
+
+  {Anzeige der eigenen Berechungen}
+  LabelWarnung.Visible := UseOwnCalc;
+  RegionVersetzung.Visible := UseOwnCalc;  
+  
+  LabelEigenesErgebnis.Font.Color := iColPruefung;
+  LabelEigenesErgebnisAbschluss.Font.Color := iColPruefung;
+  ShapeBem.Brush.Color := iColBem;
+  ShapeASV.Brush.Color := iColASV;
+  ShapeAUE.Brush.Color := iColAUE;  
+  DBMemoBem.Border.Color := iColBem;
+  DBMemoASV.Border.Color := iColASV;
+  DBMemoAUE.Border.Color := iColAUE;
+    
+  {Anzeige des Ergänzungsunterrichtes}
+  LabelErgStd1.Visible := bShowErgaenzungsUnterricht;
+  LabelErgStd2.Visible := bShowErgaenzungsUnterricht;
+  SubReportHJ1ErgStd.Visible := bShowErgaenzungsUnterricht;
+  SubReportHJ2ErgStd.Visible := bShowErgaenzungsUnterricht;
+      
+end;
+--------------------------------------------------------------------------------
+procedure SystemVariableSeitenOnGetText(var Text: String);
+begin
+
+  Text :=  '(Seite ' + Text + ')';
+
+end;
+--------------------------------------------------------------------------------
+procedure DBTextAbschlussOnGetText(var Text: String);
+Var
+  slHelp : TStringList;
+
+begin
+
+  If Text <> '' Then
+    Begin 
+
+      slHelp := TStringList.Create;
+      
+      Text := ReplaceText(Text,'/',',');
+      slHelp.CommaText := Text;
+      If slHelp.Count > 0 Then Text := slHelp[slHelp.Count - 1]; 
+      
+      slHelp.Free;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+procedure ReportOnAutoSearchDialogClose;
+begin
+
+  {Bei zurückliegenden Schuljahren auch Abgänger beachten}  
+  Case iAbgaenger Of 
+    0 : Report.Parameters.Items['Status'].AutoSearchSettings.SearchExpression := '2';
+    1 : Begin
+          If StrToInt(Report.Parameters.Items['Schuljahr'].AutoSearchSettings.SearchExpression) = EigeneSchule['Schuljahr'] Then
+            Report.Parameters.Items['Status'].AutoSearchSettings.SearchExpression := '2'
+          Else
+            Report.Parameters.Items['Status'].AutoSearchSettings.SearchExpression := '2,8,9';
+        End;
+    2 : Report.Parameters.Items['Status'].AutoSearchSettings.SearchExpression := '2,8,9';
+  End; 
+  
+end;
+--------------------------------------------------------------------------------
+procedure DBTextNameOnPrint;
+begin
+
+  If Report.DataPipeline['Wiederholung'] = '+' Then
+    Begin
+      DBTextName.Font.Bold := True;
+      DBTextName.Font.Italic := True;
+    End
+  Else
+    Begin
+      DBTextName.Font.Bold := False;
+      DBTextName.Font.Italic := False;
+    End;  
+    
+end;
+--------------------------------------------------------------------------------
+procedure DBTextVornameOnPrint;
+begin
+
+  If Report.DataPipeline['Wiederholung'] = '+' Then
+    Begin
+      DBTextVorname.Font.Bold := True;
+      DBTextVorname.Font.Italic := True;
+    End
+  Else
+    Begin
+      DBTextVorname.Font.Bold := False;
+      DBTextVorname.Font.Italic := False;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+SubReportHJ1FG1: DS_SchuelerLeistungenHJ1FG1
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  ShapeBackHalf.Brush.Color := iColMahnung;  
+  ShapeBackHalf.Visible := False;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+  
+  If sNote <> '' Then
+    Begin 
+      sNote := Copy(sNote,1,1);
+      If ((sNote = '1') OR (sNote = '2') OR (sNote = '3')) Then
+        Begin
+          DBTextNote.Color := iColAusgleich;
+          DBTextNote.Transparent := bFoundAGHJ1FG1;
+          bFoundAGHJ1FG1 := True; 
+        End
+      Else If ((sNote = '5') OR (sNote = '6')) Then
+        Begin
+          {Nur versetzungswirksame Defizite sollen vollflächig hinterlegt werden, daher wird im 1HJ auf "VorherAbgeschl" geprüft}
+          If ((Report.DataPipeline['Warnung'] = '+') AND (Report.DataPipeline['VorherAbgeschl'] = '+')) Then ShapeBack.Brush.Color := iColDefizit;
+          ShapeBackHalf.Visible := NOT ((Report.DataPipeline['Warnung'] = '+') AND (Report.DataPipeline['VorherAbgeschl'] = '+'));   
+        End;
+    End
+  Else
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+SubReportHJ1FG2: DS_SchuelerLeistungenHJ1FG2
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  ShapeBackHalf.Brush.Color := iColMahnung;  
+  ShapeBackHalf.Visible := False;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+  
+  If sNote <> '' Then
+    Begin 
+      sNote := Copy(sNote,1,1);        
+      If ((sNote = '1') OR (sNote = '2') OR (sNote = '3')) Then
+        Begin
+          DBTextNote.Color := iColAusgleich;
+          DBTextNote.Transparent := bFoundAGHJ1FG2;
+          bFoundAGHJ1FG2 := True; 
+        End
+      Else If ((sNote = '5') OR (sNote = '6')) Then
+        Begin
+          {Nur versetzungswirksame Defizite sollen vollflächig hinterlegt werden, daher wird im 1HJ auf "VorherAbgeschl" geprüft}
+          If ((Report.DataPipeline['Warnung'] = '+') AND (Report.DataPipeline['VorherAbgeschl'] = '+')) Then ShapeBack.Brush.Color := iColDefizit;
+          ShapeBackHalf.Visible := NOT ((Report.DataPipeline['Warnung'] = '+') AND (Report.DataPipeline['VorherAbgeschl'] = '+'));   
+        End;
+    End
+  Else
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+SubReportHJ2FG1: DS_SchuelerLeistungenHJ2FG1
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  ShapeBackHalf.Brush.Color := iColMahnung;  
+  ShapeBackHalf.Visible := False;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+   
+  If sNote <> '' Then
+    Begin 
+      sNote := Copy(sNote,1,1);
+            
+      {Werte für Prüfung an Realschule bzgl. Berechtigung zur GOSt erfassen} 
+      If Pos(Report.DataPipeline['FachKrz'], 'D,M,E,E5') > 0 Then 
+        slRS_FORQ_FG1.Add(sNote)
+      Else
+        slRS_FORQ_FG2.Add(sNote);
+      
+      If ((sNote = '1') OR (sNote = '2') OR (sNote = '3')) Then
+        {Ausgleich zählen und markieren}
+        Begin
+          DBTextNote.Color := iColAusgleich;
+          DBTextNote.Transparent := bFoundAGHJ2FG1;
+          bFoundAGHJ2FG1 := True; 
+          FG1_A := FG1_A + 1;
+        End
+      Else If ((sNote = '5') OR (sNote = '6')) Then
+        Begin
+          sDefizitFaecherFG1 := sDefizitFaecherFG1 + Report.Datapipeline['FachKrz'] + ',';
+          {Nur versetzungswirksame Defizite sollen vollflächig hinterlegt werden}
+          If (Report.DataPipeline['Warnung'] = '+') Then 
+            Begin
+              If NOT ((sSchulform = 'R') AND (DS_SchuelerDaten['ASDJahrgang'] = '06') AND (Pos(Report.DataPipeline['FachKrz'], sRSZweiteFSFaecher) > 0)) Then
+                Begin
+                  ShapeBack.Brush.Color := iColDefizit;
+                  If sNote = '5' Then FG1_5M := FG1_5M + 1;   
+                  If sNote = '6' Then FG1_6M := FG1_6M + 1;
+                End;
+            End
+          Else
+            Begin
+              If NOT ((sSchulform = 'R') AND (DS_SchuelerDaten['ASDJahrgang'] = '06') AND (Pos(Report.DataPipeline['FachKrz'], sRSZweiteFSFaecher) > 0)) Then
+                Begin
+                  ShapeBackHalf.Visible := True;
+                  If sNote = '5' Then FG1_5N := FG1_5N + 1;   
+                  If sNote = '6' Then FG1_6N := FG1_6N + 1;
+                End;
+            End;
+        End;
+    End
+  Else
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+      iAnzFG1OhneNote := iAnzFG1OhneNote + 1;
+    End;
+  
+end;
+--------------------------------------------------------------------------------
+SubReportHJ2FG2: DS_SchuelerLeistungenHJ2FG2
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  ShapeBackHalf.Brush.Color := iColMahnung;  
+  ShapeBackHalf.Visible := False;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+   
+  If sNote <> '' Then
+    Begin 
+      sNote := Copy(sNote,1,1);
+      
+      {Werte für Prüfung an Realschule bzgl. Berechtigung zur GOSt erfassen} 
+      slRS_FORQ_FG2.Add(sNote);
+    
+      If ((sNote = '1') OR (sNote = '2') OR (sNote = '3')) Then
+        {Ausgleich zählen und markieren}
+        Begin
+          DBTextNote.Color := iColAusgleich;
+          DBTextNote.Transparent := bFoundAGHJ2FG2;
+          bFoundAGHJ2FG2 := True; 
+          FG2_A := FG2_A + 1;
+        End
+      Else If ((sNote = '5') OR (sNote = '6')) Then
+        Begin
+          {Nur versetzungswirksame Defizite sollen vollflächig hinterlegt werden}
+          If (Report.DataPipeline['Warnung'] = '+') Then 
+            Begin
+              ShapeBack.Brush.Color := iColDefizit;
+              If sNote = '5' Then FG2_5M := FG2_5M + 1;   
+              If sNote = '6' Then FG2_6M := FG2_6M + 1;
+            End
+          Else
+            Begin
+              ShapeBackHalf.Visible := True;
+              If sNote = '5' Then FG2_5N := FG2_5N + 1;   
+              If sNote = '6' Then FG2_6N := FG2_6N + 1;
+            End;
+        End;
+    End
+  Else
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+      iAnzFG2OhneNote := iAnzFG2OhneNote + 1;
+    End;
+    
+end;
+--------------------------------------------------------------------------------
+SubReportHJ2EP: DS_SchuelerLeistungenHJ2EP
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  ShapeBackHalf.Brush.Color := iColMahnung;  
+  ShapeBackHalf.Visible := False;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+   
+  If sNote <> '' Then
+    Begin 
+      sNote := Copy(sNote,1,1);
+ 
+      {Werte für Prüfung an Realschule bzgl. Zulassung zur GOSt erfassen} 
+      slRS_FORQ_FG2.Add(sNote);
+ 
+      If ((sNote = '1') OR (sNote = '2') OR (sNote = '3')) Then
+        {Ausgleich zählen und markieren}
+        Begin
+          DBTextNote.Color := iColAusgleich;
+          DBTextNote.Transparent := bFoundAGHJ2FG2;
+          bFoundAGHJ2FG2 := True; 
+          FG2_A := FG2_A + 1;
+        End
+      Else If ((sNote = '5') OR (sNote = '6')) Then
+        Begin
+          {Nur versetzungswirksame Defizite sollen vollflächig hinterlegt werden}
+          If (Report.DataPipeline['Warnung'] = '+') Then 
+            Begin
+              ShapeBack.Brush.Color := iColDefizit;
+              If sNote = '5' Then FG2_5M := FG2_5M + 1;   
+              If sNote = '6' Then FG2_6M := FG2_6M + 1;
+            End
+          Else
+            Begin
+              ShapeBackHalf.Visible := True;
+              If sNote = '5' Then FG2_5N := FG2_5N + 1;   
+              If sNote = '6' Then FG2_6N := FG2_6N + 1;
+            End;
+        End;
+    End
+  Else
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+      iAnzFG2OhneNote := iAnzFG2OhneNote + 1;
+    End;
+       
+end;
+--------------------------------------------------------------------------------
+SubReportHJ1ErgStd: DS_SchuelerFoerderung1HJ
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+  
+  If sNote = '' Then
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+SubReportHJ2ErgStd: DS_SchuelerFoerderung2HJ
+--------------------------------------------------------------------------------
+procedure DetailBeforePrint;
+Var 
+  sNote : String;
+
+begin
+  
+  sNote := Report.DataPipeline['NotenKrz'];
+  
+  {Standardwerte setzen}
+  ShapeBack.Brush.Color := clWhite;
+  DBTextNote.Color := clWhite;
+  DBTextNote.Transparent := True;
+  
+  If sNote = '' Then
+    Begin
+      DBTextNote.Color := iColWarnhinweis;
+      DBTextNote.Transparent := False;
+    End;
+
+end;
+--------------------------------------------------------------------------------
+SubReportFehlStd1HJ: DS_SchuelerAbschnitt1HJ
+--------------------------------------------------------------------------------
+SubReportFehlStd2HJ: DS_SchuelerAbschnitt2HJ
+--------------------------------------------------------------------------------

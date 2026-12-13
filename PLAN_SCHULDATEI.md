@@ -4,9 +4,11 @@ Stand: 13.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Nächste Schritte
 
-1. **Block C** ist für das aktuelle Halbjahr umgesetzt: Stundenplan (`stundenplan.py`) und Unterrichtsverteilung (`unterrichtsverteilung.py`). Offen sind frühere Halbjahre, A/B-Wochen und eine echte Planung für das Folgeschuljahr.
-2. **Klausurplanung und Abitur** (GY, GE). Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt.
-3. **Weitere Schulformen** (Block E): BK, Gliederungen, Ankreuzkompetenzen.
+1. **Klausurplanung und Abitur** (GY, GE). Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt.
+2. **Berufskolleg** (Block E): Gliederungen, Fachklassen und Klassen sind angelegt (`berufskolleg.py`). Als Nächstes Schüler und Lernabschnitte mit Gliederung und Fachklasse, dann Leistungsdaten (Anlage D aus den Stundentafeln des Servers, sonst eigene nach APO-BK, Texte in `apo-texte/`). Die Planung der Oberstufe entfällt am BK; das Abitur in Anlage D kommt später.
+3. **Ankreuzkompetenzen** (Block E).
+4. **Blockung verbessern:** Leistungskurse auf feste Schienen legen, damit die Q2 im Stundenplan nicht die ganze Woche füllt.
+5. **Block C erweitern** (bei Bedarf): Stundenplan und UV für frühere Halbjahre, A/B-Wochen, eine echte Planung für das Folgeschuljahr.
 
 Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahren.
 
@@ -14,34 +16,43 @@ Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahre
 
 | Block | Offen | Endpunkte (unter `/db/{schema}`) |
 |---|---|---|
-| C. Unterricht | Stundenplan und UV nur für das aktuelle Halbjahr, ohne A/B-Wochen | `unterrichtsverteilung/...` (u. a. `lerngruppen/create/from/klassen`, `stundentafeln/import`), `stundenplan/...`, `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
+| C. Unterricht | Umgesetzt für das aktuelle Halbjahr ohne A/B-Wochen (`stundenplan.py`, `unterrichtsverteilung.py`); offen sind frühere Halbjahre und das Folgeschuljahr | `stundenplan/...`, `unterrichtsverteilung/...`, `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
 | D. Oberstufe | Klausurplanung, Abitur | `gost/klausuren/...`, `gost/abiturjahrgang/{abiturjahr}/...` |
-| E. Schulformen | BK-Klassen (heute übersprungen), Gliederungen, Ankreuzkompetenzen | `fachklassen/create`, `schule/schulgliederungen/create`, `schule/ankreuzkompetenzen/...` |
+| E. Schulformen | BK/SB: Schüler, Lernabschnitte, Leistungsdaten, Abitur Anlage D; Ankreuzkompetenzen | `fachklassen/create`, `schule/schulgliederungen/create`, `schule/ankreuzkompetenzen/...` |
 
-Die übrigen Blöcke sind abgeschlossen. Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt.
+Die übrigen Blöcke und Block C für das aktuelle Halbjahr sind abgeschlossen. Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt.
 
 Nicht aufrufen: `email/send`, `statistik/abgabe` und die Laufbahnplanungs-E-Mail, weil sie nach außen senden.
 
 Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen Client ziehen. Heute baut jedes Skript sie selbst.
 
+## Zuletzt getestet
+
+Gesamtschule 593008, `--full-setup` mit 300 Schülern und 40 Lehrkräften am 13.12.2026: in 8 Minuten durchgelaufen. Einzige HTTP-Fehler sind die bekannten (Logos per Datenbank, `schulen/create`). Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3471 Oberstufennoten. Der Erweiterungskurs-Anteil liegt bei 46 % (Grenze 3,0), ohne Niveauwechsel. Keiner der 727 Kurse ist fachfremd besetzt oder in der Oberstufe ohne Sek-II-Befähigung. Stundenplan: 622 von 631 Stunden verplant, keine Doppelbelegung, keine Freistunden in der Sek I. UV: 195 Lerngruppen, 634 Unterrichte, davon 622 mit Lage, Raum und Lehrkraft, ebenfalls ohne Doppelbelegung.
+
+Grundschule 593001, `--full-setup` mit der neuen Stundentafel nach AO-GS: erfolgreich (vom Benutzer gestartet).
+
 ## Noch nicht getestet
 
 - Wahlpflichtkurse nur an Gymnasium und Gesamtschule geprüft; Realschule, Sekundar- und Hauptschule stehen aus.
 - Grund- und Erweiterungskurse nur an der Gesamtschule geprüft (593008); Sekundar- und Hauptschule stehen aus.
-- Stundenplan nur am Gymnasium 593012 geprüft (485 von 499 Stunden verplant, ohne Doppelbelegungen). Übrige Schulformen, besonders Grundschule und Gesamtschule, stehen aus.
-- Unterrichtsverteilung nur am Gymnasium 593012 geprüft: 162 Lerngruppen, 502 Unterrichte, davon 485 mit Lage, ohne Doppelbelegung von Lehrkraft, Raum oder Schüler.
+- Stundenplan und Unterrichtsverteilung an Gymnasium 593012, Gesamtschule 593008 und Grundschule 593001 gelaufen; übrige Schulformen stehen aus.
 - Lehrkräfte, Logos und Wiedervorlagen nur mit Grundschule 593001 und Gymnasium 593012.
-- Grenze 3,0 für Erweiterungskurse und die Sek-II-Befähigung je Oberstufenfach an der Gesamtschule (vorher 61 fachfremde Oberstufenkurse).
 - Ob die SVG-Logos auch im Ausdruck erscheinen.
 - Der Lauf über alle Testschulen wurde nach 593009 abgebrochen (bis dahin ohne HTTP-Fehler, mit dem Stand vor Block B); 593010–593018 stehen aus.
 
 ## Zu prüfende Annahmen
+
+- Berufskolleg: Standardangebot an Bildungsgängen und Fachklassen (`ANGEBOT` in `berufskolleg.py`), solange die Schuldatei keine BK-Gliederungen enthält; etwa 22 Schüler je Klasse.
 
 - Zweite Fremdsprache: 40 % Französisch, je 30 % Latein und Spanisch.
 - An Gesamtschulen lernen etwa 40 % eine zweite Fremdsprache in der Sek I, die übrigen beginnen in der EF mit Spanisch.
 - Religion: Wer weder evangelisch noch katholisch ist, hat ab Klasse 5 Praktische Philosophie.
 - Wahlpflichtfächer je Schulform und ihre Häufigkeit (`WAHLPFLICHT` in `kursunterricht.py`).
 - Grund- und Erweiterungskurse: Erweiterungskurs bei einem Fachschnitt von 3,0 oder besser, ohne Wechsel über die Jahre.
+- Grundschule: Stundentafel nach AO-GS (Fassung ab 1.8.2025) mit 21, 22, 26 und 26 Wochenstunden einschließlich Religion. Abweichend hat Mathematik durchgehend 5 Stunden, in der Schuleingangsphase also 10 statt 11.
+- Stundenplan: Montag bis Freitag ab 8 Uhr, 45-Minuten-Stunden, Sek I bis zur 8., Oberstufe bis zur 11. Stunde, Primarstufe bis zur 6.
+- UV: Die Schienen der Oberstufe sind je Jahrgang getrennt (der Client legt gleich nummerierte Schienen verschiedener Jahrgänge zusammen). Kurse der Sek I, die gleichzeitig liegen, bilden ein Band.
 - Fachwahlen: sechs feste LK- und Abiturfach-Profile (`PROFILE` in `fachwahlen.py`), mindestens 34 Wochenstunden in der Qualifikationsphase.
 
 ## Lücken in den Daten
@@ -50,11 +61,13 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - Bei Zuzügen ist als vorherige Schule eine Grundschule eingetragen. Zuzüge in die Q1 oder Q2 gibt es nicht, weil sie das Blocken der EF verhindern.
 - Neuaufnahmen in der EF (Status 0) haben ein Aufnahmedatum von vor Jahren, aber keine früheren Lernabschnitte.
 - In der Oberstufe fehlen Quartalsnoten, Noten der zentralen Klausuren der EF und Abiturdaten früherer Jahrgänge.
-- In den Blockungen bleiben je Halbjahr einige Wahlen ohne Kurs (bisher 1 bis 6). Lehrkräfte kleiner Fächer haben teils zwei oder drei Kurse in derselben Schiene.
-- Stundenplan: In der Q2 passen nicht alle Kurse in die Woche (am GY 14 Stunden offen), weil die Leistungskurse mit 5 Wochenstunden über viele Schienen verteilt sind. Abhilfe wäre eine Blockungsregel, die Leistungskurse auf feste Schienen legt. Mit nur 15 Lehrkräften bleiben auch in der Sek I einzelne Freistunden.
+- In den Blockungen bleiben je Halbjahr einige Wahlen ohne Kurs (bisher 1 bis 7). Lehrkräfte kleiner Fächer haben teils zwei oder drei Kurse in derselben Schiene.
+- Stundenplan: In der Q2 passen nicht alle Kurse in die Woche (GY 14, GE 9 Stunden offen), weil die Leistungskurse mit 5 Wochenstunden über viele Schienen verteilt sind. Abhilfe wäre eine Blockungsregel, die Leistungskurse auf feste Schienen legt. Mit nur 15 Lehrkräften bleiben in der Sek I einzelne Freistunden, mit 40 keine.
+- In der UV bleiben diese Stunden ohne Lage. Fachräume und Kursräume werden nach Bedarf erzeugt, nicht aus der Schuldatei.
 - UV-Stundentafeln enthalten für beide Halbjahre die Wochenstunden des aktuellen Halbjahrs. Pausenaufsichten gibt es in der UV nicht, sie stehen nur im Stundenplan.
 - Die Deputate der Lehrkräfte werden bei der Kursverteilung nicht geprüft.
 - An der Realschule fehlt Französisch als Wahlpflichtfach.
+- Die Schuldatei enthält für Berufskollegs keine Gliederungen; ihr Katalog kennt die Codes der Anlagen A bis E nicht (nur C07). Der Server initialisiert jedes BK deshalb nur mit A01.
 - Teilstandorte und Merkmale außer Ganztag werden aus der Schuldatei nicht übernommen.
 - Die Testschulen sind in der Schuldatei dünn gepflegt (Gliederungen nur bei 593004, 593011, 593012, 593015). Für Ganztag, Teilstandorte oder Bildungsgänge (BK) müssten die Einträge dort ergänzt werden.
 
@@ -66,6 +79,10 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - `GET /schuldatei/schule/{nr}`, `/schultraeger` und `/schulaufsicht` liefern für 59er-Nummern 500, vermutlich weil nur 100000–199999 vorgesehen ist.
 - `POST /schule/logoverwaltung/logos` ist in `APISchule` doppelt belegt (ZIP-Download und Anlegen); der Server antwortet immer mit dem ZIP-Download, Anlegen schlägt mit 400 fehl. `populate_logos.py` schreibt deshalb direkt in die Tabelle `Logo`.
 - `POST /schule/schulen/create` lehnt Testschulnummern (59xxxx) ab, weil Nummern dort mit 1 oder 9 beginnen müssen. Für die eigene Schule als Stammschule schreibt `populate_lehrer_abschnittsdaten.py` den Eintrag deshalb direkt in die Tabelle `K_Schule`.
+- `unterrichtsverteilung/stundentafeln/import` braucht ein Schuljahr mit beiden Halbjahren; im laufenden ersten Halbjahr geht er nicht. `unterrichtsverteilung.py` legt die Stundentafeln deshalb selbst an.
+- `unterrichtsverteilung/planungsabschnitt/{id}/kurse/import` antwortet mit 400 („Not able to deserialize“), wenn `gueltigeTempIds` mitgeschickt wird. Das Feld steht im OpenAPI-Schema, ist aber nur eine Prüfmethode.
+- `klassen/abschnitt/{id}` liefert 500; Klassenleitungen werden deshalb einzeln über `klassen/{id}` gelesen.
+- `klassen/create` setzt bei BK- und SB-Klassen immer eine Klassenart (Regelklasse), auch mit `idKlassenart: null`, obwohl der Katalog für BK und SB keine vorsieht. `fachklassen/create` ermittelt das DQR-Niveau nicht selbst; `berufskolleg.py` setzt es aus `schild3/dqr_niveaus`.
 - Jedes benutzte Schema hält Datenbankverbindungen offen. Bei vielen Schemata ist das Limit von 151 (`max_connections`) erreicht, und Anlegen oder Zugriffe schlagen fehl.
 
 ## Offene Fragen
