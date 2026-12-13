@@ -20,6 +20,7 @@ from requests.auth import HTTPBasicAuth
 
 from populate_classes import target_sections
 from schuldatei import eigene_schule_eintrag
+from testschule import _connect
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -151,6 +152,36 @@ def _abschnittsdaten(profil: dict, lehrer: dict, schuljahr: int, vollzeit: float
     return ids, stunden
 
 
+def _eigene_schule_anlegen(config, session, base_url: str, stammdaten: dict) -> bool:
+    """
+    Nimmt die eigene Schule in den Katalog "Schulen" auf. Testschulnummern (59xxxx) lehnt
+    die API dort ab; dann wird der Eintrag direkt in die Tabelle K_Schule geschrieben.
+    """
+    eintrag = eigene_schule_eintrag(stammdaten)
+    resp = session.post(f'{base_url}/schule/schulen/create', json=eintrag, timeout=TIMEOUT)
+    if resp.status_code in (200, 201):
+        return True
+    spalten = {
+        'SchulNr': eintrag['schulnummerStatistik'], 'SchulNr_SIM': eintrag['schulnummerStatistik'],
+        'Name': eintrag['name'], 'KurzBez': eintrag['kurzbezeichnung'], 'SchulformKrz': stammdaten.get('schulform'),
+        'Strassenname': eintrag['strassenname'], 'HausNr': eintrag['hausnummer'], 'PLZ': eintrag['plz'],
+        'Ort': eintrag['ort'], 'Telefon': eintrag['telefon'], 'Email': eintrag['email'], 'Sortierung': 1,
+    }
+    try:
+        verbindung = _connect(config)
+        try:
+            with verbindung.cursor() as cursor:
+                cursor.execute(f"INSERT INTO K_Schule ({', '.join(spalten)}) "
+                               f"VALUES ({', '.join(['%s'] * len(spalten))})", list(spalten.values()))
+            verbindung.commit()
+        finally:
+            verbindung.close()
+    except Exception as exc:  # ohne MariaDB-Zugang bleibt die Stammschule leer
+        print(f'❌ Eigene Schule nicht im Katalog (API: HTTP {resp.status_code}; Datenbank: {exc})')
+        return False
+    return True
+
+
 def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
     """Returns: (angelegte oder ergänzte Abschnittsdaten, fehlgeschlagene Anfragen)"""
     if not LEHRER_CACHE.exists():
@@ -176,12 +207,8 @@ def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
         eigene = str(stammdaten.get('schulNr'))
         schulen = get('schule/schulen')
         # Der Server nimmt als Stammschule nur Schulen aus dem Katalog "Schulen"
-        if not any(s.get('schulnummerStatistik') == eigene for s in schulen):
-            resp = session.post(f'{base_url}/schule/schulen/create', json=eigene_schule_eintrag(stammdaten),
-                                timeout=TIMEOUT)
-            if resp.status_code not in (200, 201):
-                print(f'❌ Eigene Schule im Katalog: HTTP {resp.status_code} {resp.text[:150]}')
-                return 0, 1
+        im_katalog = (any(s.get('schulnummerStatistik') == eigene for s in schulen)
+                      or _eigene_schule_anlegen(config, session, base_url, stammdaten))
         # Vorbelegte Sonderfälle (98xxxx) tragen intern eine andere Nummer und werden abgelehnt
         andere_schulen = [s['schulnummerStatistik'] for s in schulen
                           if str(s.get('schulnummerStatistik') or '').startswith('1')
@@ -233,7 +260,7 @@ def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
             url = f'{base_url}/lehrer/personalabschnittsdaten'
             if eintrag and eintrag.get('idRechtsverhaeltnis'):
                 # Bei früher angelegten Daten nur die fehlende Stammschule nachtragen
-                if not eintrag.get('stammschulnummer'):
+                if im_katalog and not eintrag.get('stammschulnummer'):
                     resp = session.patch(f"{url}/{eintrag['id']}", json={'stammschulnummer': eigene}, timeout=TIMEOUT)
                     if resp.status_code in (200, 204):
                         neu += 1
@@ -243,7 +270,10 @@ def populate_lehrer_abschnittsdaten(config) -> Tuple[int, int]:
             vollzeit = pflichtstunden_vollzeit(allinone, schulform, abschnitt['schuljahr'])
             felder, stunden = _abschnittsdaten(
                 profil, lehrer, abschnitt['schuljahr'], vollzeit, allinone, schulform)
-            felder['stammschulnummer'] = stammschulen.get(lehrer_id, eigene)
+            if lehrer_id in stammschulen:
+                felder['stammschulnummer'] = stammschulen[lehrer_id]
+            elif im_katalog:
+                felder['stammschulnummer'] = eigene
 
             try:
                 if eintrag:
