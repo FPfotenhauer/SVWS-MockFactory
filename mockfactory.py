@@ -30,6 +30,8 @@ from populate_kindergarten import populate_kindergarten
 from populate_lehrer import populate_lehrer
 from patch_lehrer_personaldaten import patch_lehrer_personaldaten
 from populate_lehrer_qualifikation import populate_lehrer_qualifikation
+from populate_lehrer_abschnittsdaten import populate_lehrer_abschnittsdaten
+from populate_lehrer_funktionen import populate_lehrer_funktionen
 from populate_classes import populate_classes, assign_class_leaders
 from populate_schueler import populate_schueler
 from patch_schueler_stammdaten import patch_schueler_stammdaten
@@ -209,6 +211,20 @@ def run_full_setup(config, warnungen=None):
         warnung(warnungen, f"{failed} Fehler bei den Lehrerqualifikationen")
     else:
         print(f"✓ {ergaenzt} Lehrkräfte qualifiziert")
+
+    print("\n[16/26] Personalabschnittsdaten der Lehrkräfte...")
+    angelegt, failed = populate_lehrer_abschnittsdaten(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den Personalabschnittsdaten")
+    else:
+        print(f"✓ {angelegt} Abschnittsdaten angelegt")
+
+    print("\n[16/26] Schulleitung, Funktionen und Amtsbezeichnungen...")
+    vergeben, failed = populate_lehrer_funktionen(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei Leitung und Funktionen")
+    else:
+        print(f"✓ {vergeben} Funktionen vergeben")
 
     # Step 17: Populate Classes and Assign Teachers
     print("\n[17/26] Populating K_Klassen (classes) and assigning teachers...")
@@ -440,6 +456,16 @@ def main():
         help='Lehrämter, Lehrbefähigungen und Unterrichtsfächer der Lehrer anlegen'
     )
     parser.add_argument(
+        '--populate-lehrer-abschnittsdaten',
+        action='store_true',
+        help='Personalabschnittsdaten der Lehrer je Schuljahresabschnitt anlegen'
+    )
+    parser.add_argument(
+        '--populate-lehrer-funktionen',
+        action='store_true',
+        help='Schulleitung, schulinterne Funktionen und Amtsbezeichnungen der Lehrer setzen'
+    )
+    parser.add_argument(
         '--populate-classes',
         action='store_true',
         help='Populate K_Klassen (classes) with dynamic generation and assign teachers'
@@ -630,6 +656,12 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_lehrer_qualifikation:
         _, failed = populate_lehrer_qualifikation(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_lehrer_abschnittsdaten:
+        _, failed = populate_lehrer_abschnittsdaten(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_lehrer_funktionen:
+        _, failed = populate_lehrer_funktionen(config)
         return 0 if failed == 0 else 1
     elif args.populate_classes:
         created, failed = populate_classes(config)

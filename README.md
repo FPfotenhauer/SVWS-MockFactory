@@ -343,6 +343,12 @@ python mockfactory.py --patch-lehrer-personaldaten
 
 # Schritt 4: Lehrämter, Lehrbefähigungen und Unterrichtsfächer (verwendet Cache)
 python mockfactory.py --populate-lehrer-qualifikation
+
+# Schritt 5: Personalabschnittsdaten (verwendet Cache)
+python mockfactory.py --populate-lehrer-abschnittsdaten
+
+# Schritt 6: Schulleitung, Funktionen und Amtsbezeichnungen (verwendet Cache)
+python mockfactory.py --populate-lehrer-funktionen
 ```
 
 Oder kombiniert im `--full-setup` (Schritte 15 & 16).
@@ -352,6 +358,18 @@ Die Qualifikationen richten sich nach der Schule:
 - je zwei Fächer der Stundentafel, verteilt nach deren Stundenanteil; jedes Fach ist mindestens einmal vertreten
 - reicht `anzahllehrer` dafür nicht, bekommen einzelne Lehrkräfte mehr Fächer (mit Warnung)
 - Lehrkräfte, die schon ein Lehramt haben, bleiben unverändert
+
+Die Personalabschnittsdaten entstehen für den aktuellen Abschnitt, mit `zeitraum` für jeden Abschnitt der Historie:
+- Rechtsverhältnis (Beamte auf Probe oder Lebenszeit, Angestellte), Voll- oder Teilzeit, Pflichtstundensoll nach Schulform, Einsatzstatus (bei abgeordneten Lehrkräften mit Stammschule)
+- Anrechnungsstunden für besondere Aufgaben, vereinzelt Mehrarbeit, Ermäßigungen wegen Alters, Schwerbehinderung oder Wiedereingliederung
+- mit `zeitraum` kommt etwa ein Fünftel der Lehrkräfte erst später an die Schule; vorher haben sie weder Abschnittsdaten noch Klassenleitung oder Unterricht
+- vorhandene, ausgefüllte Abschnittsdaten bleiben unverändert
+
+Leitung und Funktionen:
+- Schulleitung und Stellvertretung mit Leitungspauschale; sie übernehmen keine Klassenleitung
+- Amtsbezeichnungen nach Schulform, Lehramt und Rechtsverhältnis (z.B. Rektorin, OStD, Sonderschullehrer)
+- schulinterne Funktionen je Abschnitt: Lehrerrat, Fachkonferenzvorsitze, Sicherheit, Gleichstellung; Digitalisierung, Ausbildung und SV passend zu den Anrechnungsstunden
+- ist schon eine Schulleitung eingetragen, ändert sich nichts
 
 **API-Endpunkte**:
 - CREATE: `POST /db/{schema}/lehrer/create`

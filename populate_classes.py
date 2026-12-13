@@ -419,6 +419,19 @@ def assign_class_leaders(config) -> Tuple[int, int]:
         print("❌ Keine Lehrkräfte gefunden")
         return 0, 1
 
+    # Wer erst später an die Schule kommt, kann vorher keine Klasse leiten
+    zugangsjahr = {}
+    leitung = set()
+    lehrer_cache = Path(__file__).parent / '.lehrer_cache.json'
+    if lehrer_cache.exists():
+        with open(lehrer_cache, 'r', encoding='utf-8') as f:
+            cache = json.load(f)
+        zugangsjahr = {t['id']: t['zugangsjahr'] for t in cache if 'zugangsjahr' in t}
+        leitung = {t['id'] for t in cache if t.get('leitung')}
+    # Die Schulleitung übernimmt keine Klassenleitung, wenn genug andere da sind
+    if len(set(teacher_ids) - leitung) >= 2:
+        teacher_ids = [t for t in teacher_ids if t not in leitung]
+
     num_classes = max((len(s['klassen']) for s in history), default=0)
     if len(teacher_ids) < num_classes:
         print(f"⚠️  Warnung: Nur {len(teacher_ids)} Lehrkräfte für {num_classes} Klassen")
@@ -434,7 +447,7 @@ def assign_class_leaders(config) -> Tuple[int, int]:
     leaders = {}  # Klassen-ID -> Lehrer-IDs
 
     for section in history:
-        load = {t: 0 for t in teacher_ids}
+        load = {t: 0 for t in teacher_ids if zugangsjahr.get(t, 0) <= section['schuljahr']}
         # Erst die mitwandernden Leitungen zählen, dann die freien Klassen verteilen
         for klasse in section['klassen']:
             inherited = leaders.get(klasse.get('idVorgaengerklasse'))
@@ -444,7 +457,7 @@ def assign_class_leaders(config) -> Tuple[int, int]:
                     load[t] = load.get(t, 0) + 1
         for klasse in section['klassen']:
             if klasse['id'] not in leaders:
-                selected = sorted(teacher_ids, key=lambda t: (load[t], random.random()))[:2]
+                selected = sorted(load, key=lambda t: (load[t], random.random()))[:2]
                 leaders[klasse['id']] = selected
                 for t in selected:
                     load[t] += 1

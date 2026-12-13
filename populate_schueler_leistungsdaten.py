@@ -322,6 +322,7 @@ def _build_klassen_fach_lehrer(
         random.Random(f"{lehrer_seed}/{klasse_entry.get('kuerzel')}").shuffle(lehrer_pool)
 
         # Klassenleiter bestimmen (ersten nehmen, falls vorhanden)
+        klassen_leiter_ids = [i for i in klassen_leiter_ids if i in lehrer_faecher]
         klassenleiter_id = klassen_leiter_ids[0] if klassen_leiter_ids else (lehrer_pool[0] if lehrer_pool else None)
 
         zuordnung: Dict[str, Tuple[int, int]] = {}
@@ -479,6 +480,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
         return 0, 0, len(schueler_list)
 
     lehrer_faecher = {l['id']: l.get('faecher') or [] for l in lehrer_list if isinstance(l.get('id'), int)}
+    zugangsjahr = {l['id']: l.get('zugangsjahr', 0) for l in lehrer_list if isinstance(l.get('id'), int)}
     if not any(lehrer_faecher.values()):
         print('  ⚠️  Keine Unterrichtsfächer im Cache (--populate-lehrer-qualifikation) → zufällige Zuordnung')
 
@@ -541,7 +543,9 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
                     base_url, s,
                     abschnitt['klassen'], jahrgang_map,
                     st_schulform.get('jahrgaenge', {}),
-                    faecher_db, lehrer_faecher,
+                    faecher_db,
+                    {i: f for i, f in lehrer_faecher.items()
+                     if abschnitt['schuljahr'] is None or zugangsjahr[i] <= abschnitt['schuljahr']},
                     f"{seed}/{abschnitt['schuljahr']}",
                 ))
             print(f'  {len(klassen_fach_lehrer)} Klassen in {len(abschnitte)} Abschnitt(en)')
