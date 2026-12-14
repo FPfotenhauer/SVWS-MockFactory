@@ -45,6 +45,8 @@ STUNDEN_PRIMAR = (6, 5)
 STUNDEN_SEK1 = (8, 6)
 STUNDEN_SEK2 = (11, 8)
 PRIMAR = {'G', 'PS'}
+# Klassen dieser Jahrgänge zählen an jeder Schulform zur Primarstufe
+JAHRGAENGE_PRIMAR = {'00', '01', '02', '03', '04'}
 OBERSTUFE = {'EF', 'Q1', 'Q2'}
 
 # Fächer, die in einem Fachraum unterrichtet werden (Statistikkürzel → Raumart)
@@ -413,7 +415,8 @@ def populate_stundenplan(config) -> Tuple[int, int]:
     stufe_je_klasse = {}
     for k in uv['klassen']:
         jg = {jahrgaenge.get(j) for j in k.get('jahrgaenge') or []}
-        stufe_je_klasse[k['id']] = ('SEK2' if jg & OBERSTUFE else 'PRIMAR' if schulform in PRIMAR else 'SEK1')
+        stufe_je_klasse[k['id']] = ('SEK2' if jg & OBERSTUFE else 'PRIMAR' if schulform in PRIMAR or (jg and jg <= JAHRGAENGE_PRIMAR)
+                                else 'SEK1')
     grenzen = {'PRIMAR': STUNDEN_PRIMAR, 'SEK1': STUNDEN_SEK1, 'SEK2': STUNDEN_SEK2}
     max_stunde = max(grenzen[s][0] for s in set(stufe_je_klasse.values()) or {'SEK1'})
 

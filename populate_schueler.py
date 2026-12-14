@@ -409,7 +409,7 @@ def yeargroup_level(jahrgang_kuerzel: str) -> Optional[int]:
 
 def start_yeargroup_level_for_form(schulform: str) -> int:
     form = (schulform or '').upper()
-    if form in {'G', 'SG', 'FW', 'PS', 'KS', 'V'}:
+    if form in {'G', 'FW', 'PS', 'KS', 'V'}:
         return 1
     if form in {'BK', 'SB'}:
         return 1
@@ -719,12 +719,12 @@ def populate_schueler(
     extra_batches: List[dict] = []
     extra_class_sequence: List[dict] = []
 
-    primarstufe_schulformen = {'G', 'SG', 'FW', 'PS', 'V'}
+    primarstufe_schulformen = {'G', 'FW', 'PS', 'V'}
     extra_target_jahrgaenge: List[str] = []
     if extra_students_target > 0:
         if schulform in primarstufe_schulformen:
             extra_target_jahrgaenge = ['01']
-        elif schulform in {'GY', 'GE'}:
+        elif schulform in {'GY', 'GE', 'SG'}:
             extra_target_jahrgaenge = ['05', 'EF']
         elif schulform not in {'BK', 'SB'}:
             extra_target_jahrgaenge = ['05']

@@ -34,6 +34,8 @@ SCHULWEITE_GLIEDERUNGEN = {
     'GY': ('GY9', 'GY8'),
     'R': ('R01',),
 }
+# Gliederung, wenn die Schuldatei keine nennt und die Standardgliederung (***) nicht zulässig ist
+STANDARD_GLIEDERUNG = {'KS': 'AB'}
 
 
 class Schulprofil(NamedTuple):
@@ -52,14 +54,15 @@ def schulprofil(stammdaten: dict) -> Schulprofil:
         print(f"⚠ Schulprofil nicht verfügbar: {e}")
         oe = None
     if oe is None:
-        return Schulprofil(schulform)
+        return Schulprofil(schulform, gliederung=STANDARD_GLIEDERUNG.get(schulform))
 
     gliederungen = current(oe.get('gliederung'))
     codes = {g['gliederung'] for g in gliederungen}
     return Schulprofil(
         schulform=schulform,
         ganztag=any(m['merkmal'] == MERKMAL_GANZTAGSBETRIEB for m in current(oe.get('merkmal'))),
-        gliederung=next((c for c in SCHULWEITE_GLIEDERUNGEN.get(schulform, ()) if c in codes), None),
+        gliederung=next((c for c in SCHULWEITE_GLIEDERUNGEN.get(schulform, ()) if c in codes),
+                        STANDARD_GLIEDERUNG.get(schulform)),
         foerderschwerpunkte=tuple(sorted({g['foerderschwerpunkt'] for g in gliederungen if g['foerderschwerpunkt']})),
     )
 

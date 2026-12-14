@@ -49,8 +49,18 @@ KURSGROESSE = 30
 
 # Kursarten der Statistik
 KURSART_RELIGION = 'PUT'
-KURSART_ZWEITE_SPRACHE = {'GY': 'WPIGY'}
+KURSART_ZWEITE_SPRACHE = {'GY': 'WPIGY', 'R': 'WP1FS', 'H': 'WP1FS', 'S': 'WP1FS', 'SR': 'WP1FS', 'KS': 'WP1FS', 'V': 'WPF'}
 KURSART_ZWEITE_SPRACHE_SONST = 'WPI'
+# Am Berufskolleg läuft der Unterricht im Klassenverband (PUK), Kurse gibt es hier nicht
+OHNE_KURSUNTERRICHT = ('BK', 'SB')
+
+
+def zulaessige_kursarten(schulform: str) -> Set[str]:
+    """Die Kursarten, die der Katalog ZulaessigeKursart für die Schulform erlaubt."""
+    with open(BASE_DIR / 'katalogdaten' / 'allinone.json', encoding='utf-8') as f:
+        daten = json.load(f)['ZulaessigeKursart']['daten']
+    return {h['kuerzel'] for e in daten for h in e['historie']
+            if any(z.get('schulform') == schulform for z in h.get('zulaessig') or [])}
 
 # Wahlpflichtbereich je Schulform: (ASD-Kürzel, Bezeichnung, Kursart, Gewicht der Wahl)
 _ARBEITSLEHRE = [('AT', 'Arbeitslehre Technik', 4), ('AH', 'Arbeitslehre Hauswirtschaft', 3),
@@ -62,6 +72,9 @@ WAHLPFLICHT = {
     'H': [(k, t, 'WPU', g) for k, t, g in _ARBEITSLEHRE],
     'R': [('TC', 'Technik', 'WP1NT', 3), ('IF', 'Informatik', 'WP1NT', 3), ('SW', 'Sozialwissenschaften', 'WP1SW', 4)],
 }
+WAHLPFLICHT['SG'] = WAHLPFLICHT['GY']
+# Schulformen mit dem Wahlpflichtbereich des Gymnasiums (WPI zweite Fremdsprache, WPII ab Klasse 9)
+WIE_GYMNASIUM = ('GY', 'SG')
 WAHLPFLICHT_STUNDEN = 3
 
 
@@ -69,7 +82,7 @@ def wahlpflicht_jahrgaenge(schulform: str, gliederung: Optional[str]) -> Tuple[s
     """Jahrgänge mit Wahlpflichtfach: am Gymnasium die letzten beiden der Sek I, sonst 7 bis 10."""
     if schulform not in WAHLPFLICHT:
         return ()
-    if schulform == 'GY':
+    if schulform in WIE_GYMNASIUM:
         return ('08', '09') if gliederung == 'GY8' else ('09', '10')
     return ('07', '08', '09', '10')
 
@@ -87,7 +100,7 @@ def hat_wahlpflicht(schulform: str, leistungen: List[dict], ids_sprache: Set[int
     Am Gymnasium zählt nur der Wahlpflichtbereich II, die zweite Fremdsprache ist dort
     Wahlpflichtbereich I. Sonst ersetzt die Sprache das Wahlpflichtfach.
     """
-    if schulform == 'GY':
+    if schulform in WIE_GYMNASIUM:
         return any(l.get('kursart') == 'WPII' for l in leistungen)
     return any(str(l.get('kursart') or '').startswith('WP') or l['fachID'] in ids_sprache for l in leistungen)
 
@@ -222,7 +235,12 @@ def populate_kursunterricht(config) -> Tuple[int, int]:
     try:
         schule = kurse.call('GET', 'schule/stammdaten')
         schulform = (schule.get('schulform') or 'GY').upper()
-        abschnitte = {a['id']: (a['id'], a['schuljahr'], a['abschnitt']) for a in schule['abschnitte']}
+        if schulform in OHNE_KURSUNTERRICHT:
+            print(f'ℹ️  Schulform {schulform}: Unterricht im Klassenverband, kein Kursunterricht')
+            return 0, 0
+        zulaessig = zulaessige_kursarten(schulform)
+        uebersprungen: collections.Counter = collections.Counter()
+        abschnitte ={a['id']: (a['id'], a['schuljahr'], a['abschnitt']) for a in schule['abschnitte']}
         kursart_sprache = KURSART_ZWEITE_SPRACHE.get(schulform, KURSART_ZWEITE_SPRACHE_SONST)
 
         relfaecher = religionsfaecher(schulform)
@@ -305,7 +323,10 @@ def populate_kursunterricht(config) -> Tuple[int, int]:
                 neu.items(), key=lambda x: (abschnitte[x[0][0]][1:], x[0][1:])):
             # Religion und Wahlpflicht werden neu angelegt, Sprachen nur umgehängt
             anlegen = 'leistung' not in teilnehmer[0]
-            anzahl = -(-len(teilnehmer) // KURSGROESSE)
+            if kursarten[(fach, niveau) if niveau else fach] not in zulaessig:
+                uebersprungen[kursarten[(fach, niveau) if niveau else fach]] += 1
+                continue
+            anzahl =-(-len(teilnehmer) // KURSGROESSE)
             for n in range(anzahl):
                 gruppe = teilnehmer[n::anzahl]
                 if not anlegen:
@@ -347,6 +368,8 @@ def populate_kursunterricht(config) -> Tuple[int, int]:
 
     for f in fehler[:10]:
         print(f'❌ {f}')
+    for kursart, n in uebersprungen.items():
+        print(f'ℹ️  {n} Kurse übersprungen: Kursart {kursart} an Schulform {schulform} nicht zulässig')
     if kurse.fachfremd:
         print(f'⚠️  {kurse.fachfremd} Kurse ohne Lehrkraft mit passendem Fach, fachfremd besetzt')
     print(f'\nErgebnis: {kurse.angelegt} Kurse angelegt, {geaendert} Leistungsdaten in Kursen, {len(fehler)} Fehler')

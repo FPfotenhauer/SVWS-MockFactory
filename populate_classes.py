@@ -139,7 +139,7 @@ def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl
     per_jahrgang = max(1, int(anzahl_schueler / len(template) // CLASSES_PER_STUDENT))
 
     def is_single(kuerzel):
-        return schulform in ['GY', 'GE', 'HI'] and kuerzel in OBERSTUFE
+        return schulform in ['GY', 'GE', 'HI', 'SG'] and kuerzel in OBERSTUFE
 
     def class_kuerzel(jg, index):
         if is_single(jg['kuerzel']):

@@ -41,18 +41,20 @@ LEHRAEMTER = {
     'GM': [('18', 3), ('27', 1)],
     'GE': [('27', 11), ('18', 9)],
     'GY': [('27', 1)],
+    'SG': [('27', 2), ('08', 1)],
     'FW': [('04', 1), ('27', 2)],
     'WB': [('27', 1)],
     'BK': [('35', 1)],
     'SB': [('35', 1)],
 }
 LEHRAMT_SONDERPAEDAGOGIK = '08'
-FOERDERSCHULEN = {'S', 'SG', 'SR', 'KS', 'WF'}
+# Nur Sonderpädagogen; SG hat wegen der Oberstufe auch Lehrkräfte mit Lehramt GY/GE
+FOERDERSCHULEN = {'S', 'SR', 'KS', 'WF'}
 # Allgemeine Schulen mit Gemeinsamem Lernen haben auch Sonderpädagogen
 MIT_SONDERPAEDAGOGEN = {'G', 'H', 'R', 'GE', 'SK', 'GM', 'PS'}
 
-SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW'}
-SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB'}
+SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW', 'SG'}
+SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB', 'SG'}
 LEHRAEMTER_SEK2 = {'27', '35'}
 LEHRAMT_GY_GE = '27'
 

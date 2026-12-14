@@ -20,7 +20,8 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 TIMEOUT = 30
 BASE_DIR = Path(__file__).parent
 
-SCHULFORMEN = {'GY', 'GE'}
+# Schulformen mit gymnasialer Oberstufe (Katalog Schulform: hatGymOb), HI folgt später
+SCHULFORMEN = {'GY', 'GE', 'SG'}
 JAHRGAENGE = ['05', '06', '07', '08', '09', '10', 'EF', 'Q1', 'Q2']
 OBERSTUFE = ['EF', 'Q1', 'Q2']
 ZWEITE_SPRACHEN = ('F', 'L', 'S')

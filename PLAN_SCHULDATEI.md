@@ -33,14 +33,19 @@ Gesamtschule 593008, `--full-setup` mit 300 Schülern und 40 Lehrkräften am 13.
 
 Grundschule 593001, `--full-setup` mit der neuen Stundentafel nach AO-GS: erfolgreich (vom Benutzer gestartet).
 
+Lauf über alle 18 Testschulen (`--alle-testschulen`, 300 Schüler, 40 Lehrkräfte, 3 Jahre) am 13.12.2026, je Schule 2,5–3,5 Minuten, GE/GY etwa 8,5:
+- Ohne Fehler: 593001 G, 593002 H, 593005 R, 593006 PS, 593007 SK, 593008 GE, 593009 FW, 593012 GY. Dazu die bekannten HTTP-Fehler (Logos, `schulen/create`).
+- Kursarten nicht zulässig: WPI für die zweite Fremdsprache an S, SR, V und WF, PUT am BK und SB. Behoben in `kursunterricht.py`: WP1FS an R/H/S/SR, WPF an V, sonst Prüfung gegen den Katalog `ZulaessigeKursart`; BK/SB ohne Kursunterricht. Gegenprobe 593004 S und 593014 BK ohne Fehler.
+- BK 593014 und SB 593018 laufen im Komplettaufbau durch, mit Stundenplan und UV (258 bzw. 269 Unterrichte).
+- Offen: 593010 HI legt 100 von 300 Schülern nicht an („Der Jahrgang mit der ID 17 ist für die Klasse mit der ID 37 nicht zulässig“, Klassen 05a/06a). 593013 WB, 593015 KS und 593017 SG brechen beim Klassenaufbau ab (keine Klassenstruktur für WB; KS: „Schulgliederung wird von der Schulform nicht unterstützt“; SG: Jahrgänge 01–04 der Primarstufen-Gruppe fehlen).
+
 ## Noch nicht getestet
 
 - Wahlpflichtkurse nur an Gymnasium und Gesamtschule geprüft; Realschule, Sekundar- und Hauptschule stehen aus.
 - Grund- und Erweiterungskurse nur an der Gesamtschule geprüft (593008); Sekundar- und Hauptschule stehen aus.
-- Stundenplan und Unterrichtsverteilung an Gymnasium 593012, Gesamtschule 593008 und Grundschule 593001 gelaufen; übrige Schulformen stehen aus.
-- Lehrkräfte, Logos und Wiedervorlagen nur mit Grundschule 593001 und Gymnasium 593012.
+- Stundenplan und Unterrichtsverteilung laufen an allen Schulformen außer WB, KS und SG durch; inhaltlich nur an GY, GE und G geprüft.
 - Ob die SVG-Logos auch im Ausdruck erscheinen.
-- Der Lauf über alle Testschulen wurde nach 593009 abgebrochen (bis dahin ohne HTTP-Fehler, mit dem Stand vor Block B); 593010–593018 stehen aus.
+- Die geänderten Kursarten nur an 593004 S nachgeprüft; SR, V und WF stehen aus.
 
 ## Zu prüfende Annahmen
 

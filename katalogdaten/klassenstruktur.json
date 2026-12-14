@@ -3,8 +3,8 @@
   "classNamingPattern": "Uses lowercase letters: a-z (26), then aa-az (26), ba-bz (26), ca-cz (26), etc. Supports up to 676 classes per grade level.",
   "groups": [
     {
-      "name": "Grundschule und Förderschulen (Primarstufe)",
-      "schulformen": ["G", "SG", "FW"],
+      "name": "Grundschule und Freie Waldorfschule (Primarstufe)",
+      "schulformen": ["G", "FW"],
       "jahrgaenge": [
         {"kuerzel": "01", "beschreibung": "Jahrgang 01"},
         {"kuerzel": "02", "beschreibung": "Jahrgang 02"},
@@ -13,8 +13,8 @@
       ]
     },
     {
-      "name": "Gymnasium, Gesamtschule, Hibernia (Sekundarstufe I+II)",
-      "schulformen": ["GY", "GE", "HI"],
+      "name": "Gymnasium, Gesamtschule, Hibernia, Förderschule im Bereich Gymnasium (Sekundarstufe I+II)",
+      "schulformen": ["GY", "GE", "HI", "SG"],
       "jahrgaenge": [
         {"kuerzel": "05", "beschreibung": "Jahrgang 05"},
         {"kuerzel": "06", "beschreibung": "Jahrgang 06"},

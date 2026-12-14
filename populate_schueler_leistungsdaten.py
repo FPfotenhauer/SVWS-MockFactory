@@ -122,6 +122,10 @@ def _request(
 # Stundentafel-Hilfsfunktionen
 # ---------------------------------------------------------------------------
 
+# Stundentafeln, aus denen sich die einer Schulform zusammensetzt (die erste gewinnt je Jahrgang)
+STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H')}
+
+
 def _load_stundentafeln() -> dict:
     path = Path(__file__).parent / 'katalogdaten' / 'Stundentafeln.json'
     with open(path, 'r', encoding='utf-8') as f:
@@ -134,6 +138,15 @@ def _get_stundentafel_for_schulform(stundentafeln: dict, schulform: str) -> Opti
     Probiert auch Präfixe (z.B. 'GY' aus 'GY8') und Fallbacks.
     """
     sf_map = stundentafeln.get('schulformen', {})
+
+    # Schulformen ohne eigene Stundentafel: Jahrgänge aus denen anderer Schulformen
+    if schulform in STUNDENTAFEL_AUS:
+        teile = [sf_map[k] for k in STUNDENTAFEL_AUS[schulform]]
+        jahrgaenge = {}
+        for teil in teile:
+            jahrgaenge.update({jg: f for jg, f in teil['jahrgaenge'].items() if jg not in jahrgaenge})
+        return {**teile[-1], 'bezeichnung': ' + '.join(t.get('bezeichnung', '') for t in teile),
+                'jahrgaenge': jahrgaenge}
 
     # Direkte Übereinstimmung
     if schulform in sf_map:
