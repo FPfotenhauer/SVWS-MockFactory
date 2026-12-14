@@ -19,6 +19,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import bezugsdatum
+from populate_ep_jahre import eingangsphase_vorher
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -30,7 +31,6 @@ SCHULBESUCH_PATCH_KEY = 'idVorherigeSchule'
 VORIGE_ENTLASSGRUND_ID = 4
 VORIGE_ART_LETZTE_VERSETZUNG = '11101'
 GRUNDSCHULE_EINSCHULUNGSART_ID = 51
-ID_GRUNDSCHULE_JAHRE_EINGANGSPHASE = 2
 ID_KUERZEL_GRUNDSCHULE_UEBERGANGSEMPFEHLUNG_KEY = 'idUebergangsempfehlungGrundschule'
 DEFAULT_GRUNDSCHULE_UEBERGANGSEMPFEHLUNG = 'R/GY'
 ALLOWED_SEK1_SCHULFORMEN = {'H', 'R', 'GY', 'GE', 'FW', 'S', 'SK', 'PS', 'SG', 'HI'}
@@ -314,7 +314,7 @@ def patch_schulbesuch(
         'entlassdatumVorherigeSchule': vorige_entlassdatum,
         'einschulungsjahrGrundschule': grundschule_einschulungsjahr,
         'idEinschulungsartGrundschule': GRUNDSCHULE_EINSCHULUNGSART_ID,
-        'idEingangsphaseGrundschule': ID_GRUNDSCHULE_JAHRE_EINGANGSPHASE,
+        'idEingangsphaseGrundschule': eingangsphase_vorher(schueler_id),
         'wechseljahrSekI': sek1_wechsel,
         'kuerzelErsteSchulformSek1': sek1_erste_schulform,
     }

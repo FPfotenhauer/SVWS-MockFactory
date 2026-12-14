@@ -4,8 +4,7 @@ Stand: 14.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Nächste Schritte
 
-1. **Alle Testschulen neu durchlaufen** (`--alle-testschulen`), weil sich seit dem letzten Gesamtlauf viel geändert hat.
-2. **Klausurplanung und Abitur** (GY, GE, SG). Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt. Am Berufskolleg fehlt das Abitur in Anlage D.
+1. **Klausurplanung und Abitur** (GY, GE, SG). Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt. Am Berufskolleg fehlt das Abitur in Anlage D.
 
 Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahren.
 
@@ -24,28 +23,28 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 
 ## Zuletzt getestet
 
-`--full-setup` mit 300 Schülern, 40 Lehrkräften und 3 Jahren Historie. Jede der 18 Testschulen ist mindestens einmal komplett durchgelaufen, aber nicht alle mit dem heutigen Stand.
+Alle 18 Testschulen am 14.12. mit `--alle-testschulen` neu aufgebaut (300 Schüler, 40 Lehrkräfte, 3 Jahre Historie): alle ohne Fehler. Die EP-Jahre kamen während des Laufs hinzu und wurden an den Schulen mit Primarbereich nachgetragen.
 
-| Testschule | Schulform | Zuletzt | Ergebnis |
-|---|---|---|---|
-| 593001 | G | 14.12. | ohne Fehler, 141 Ankreuzkompetenzen |
-| 593002 | H | 13.12. | ohne Fehler |
-| 593003 | V | 13.12. | Kursart der zweiten Fremdsprache unzulässig, behoben, nicht nachgeprüft |
-| 593004 | S | 13.12. | ohne Fehler |
-| 593005 | R | 13.12. | ohne Fehler |
-| 593006 | PS | 13.12. | ohne Fehler |
-| 593007 | SK | 13.12. | ohne Fehler |
-| 593008 | GE | 13.12. | ohne Fehler; Belegprüfung 115/115, Stundenplan 622/631 |
-| 593009 | FW | 14.12. | ohne Fehler, nur Fremdsprachen |
-| 593010 | HI | 14.12. | ohne Fehler; Jahrgänge 01–12, Stundenplan 330/330 |
-| 593011 | WF | 14.12. | ohne Fehler, nur Fremdsprachen |
-| 593012 | GY | 13.12. | ohne Fehler |
-| 593013 | WB | 14.12. | ohne Fehler; 154 Klassen in 7 Semestern, Stundenplan 236/236 |
-| 593014 | BK | 14.12. | ohne Fehler; Stundenplan 246/258 |
-| 593015 | KS | 14.12. | ohne Fehler; Stundenplan 263/263 |
-| 593016 | SR | 13.12. | Kursart der zweiten Fremdsprache unzulässig, behoben, nicht nachgeprüft |
-| 593017 | SG | 14.12. | ohne Fehler; Belegprüfung 115/115, 9 Blockungen, Stundenplan 517/520 |
-| 593018 | SB | 13.12. | ohne Fehler |
+| Testschule | Schulform | Stundenplan (Stunden mit Lage) |
+|---|---|---|
+| 593001 | G | 277/277 |
+| 593002 | H | 341/341 |
+| 593003 | V | 181/181 |
+| 593004 | S | 296/296 |
+| 593005 | R | 350/350 |
+| 593006 | PS | 169/169 |
+| 593007 | SK | 370/370 |
+| 593008 | GE | 627/632 |
+| 593009 | FW | 52/52, nur Fremdsprachen |
+| 593010 | HI | 330/330 |
+| 593011 | WF | 72/72, nur Fremdsprachen |
+| 593012 | GY | 525/525 |
+| 593013 | WB | 236/236 |
+| 593014 | BK | 246/258 |
+| 593015 | KS | 263/263 |
+| 593016 | SR | 296/296 |
+| 593017 | SG | 525/525 |
+| 593018 | SB | 240/269 |
 
 Überall erscheint noch der bekannte HTTP-Fehler bei `schulen/create`.
 
@@ -54,8 +53,8 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - Wahlpflichtkurse nur an Gymnasium und Gesamtschule inhaltlich geprüft; Realschule, Sekundar- und Hauptschule stehen aus.
 - Grund- und Erweiterungskurse nur an der Gesamtschule geprüft (593008); Sekundar- und Hauptschule stehen aus.
 - Stundenplan und Unterrichtsverteilung laufen an allen Schulformen durch; inhaltlich nur an GY, GE und G geprüft.
-- Ankreuzkompetenzen nur an G und BK geprüft; die Schulen mit Primarbereich und Sekundarstufe (PS, KS, V, FW, HI) stehen aus.
-- BK: 12 von 258 Stunden ohne Lage, nicht mit einem früheren Stand verglichen.
+- Ankreuzkompetenzen nur an G und BK inhaltlich geprüft; an den Schulen mit Primarbereich und Sekundarstufe (PS, KS, V, FW, HI) nur ohne Fehler durchgelaufen.
+- EP-Jahre: innerhalb eines `--full-setup` noch nicht gelaufen, bisher nur einzeln über vorhandene Schemata.
 - Ob die SVG-Logos auch im Ausdruck erscheinen.
 
 ## Zu prüfende Annahmen
@@ -67,6 +66,7 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - Klinikschule (KS): Jahrgänge 01 bis 10, Gliederung allgemeinbildend, Stundentafel der Grundschule bzw. Hauptschule; noch nicht mit der AO-SF-Klinikschule (`apo-texte/`) abgeglichen.
 - Ankreuzkompetenzen: selbst formulierte Texte, nicht aus den Lehrplänen; Stufen „sicher“ bis „noch nicht“, falls keine eingetragen sind (`katalogdaten/ankreuzkompetenzen.json`).
 - Berufskolleg: Standardangebot an Bildungsgängen und Fachklassen (`ANGEBOT` in `berufskolleg.py`), solange die Schuldatei keine BK-Gliederungen enthält; etwa 22 Schüler je Klasse (Teilzeitklassen der dualen Ausbildung mehr, Fachschule weniger). Alter zu Beginn des Bildungsgangs je Gliederung (`ALTER_BEI_BEGINN`), Dauer des Bildungsgangs in Halbjahren. SB-Schüler bekommen nur dann einen Förderschwerpunkt, wenn die Schuldatei einen nennt (bei 593018 nicht).
+- EP-Jahre: ohne eigenen Abschnitt in Jahrgang 01/02 und beim Schulbesuch ab Jahrgang 05 E2, bei etwa 5 % E3 (`populate_ep_jahre.py`).
 - Zweite Fremdsprache: 40 % Französisch, je 30 % Latein und Spanisch.
 - An Gesamtschulen lernen etwa 40 % eine zweite Fremdsprache in der Sek I, die übrigen beginnen in der EF mit Spanisch.
 - Religion: Wer weder evangelisch noch katholisch ist, hat ab Klasse 5 Praktische Philosophie.
@@ -84,7 +84,8 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 - Neuaufnahmen in der EF (Status 0) haben ein Aufnahmedatum von vor Jahren, aber keine früheren Lernabschnitte.
 - In der Oberstufe fehlen Quartalsnoten, Noten der zentralen Klausuren der EF und Abiturdaten früherer Jahrgänge.
 - In den Blockungen bleiben je Halbjahr einige Wahlen ohne Kurs (bisher 1 bis 7). Lehrkräfte kleiner Fächer haben teils zwei oder drei Kurse in derselben Schiene.
-- Stundenplan: In der Q2 passen nicht alle Kurse in die Woche (GY 14, GE 9 Stunden offen), weil die Leistungskurse mit 5 Wochenstunden über viele Schienen verteilt sind. Das bleibt so, eine Verbesserung der Blockung wird nicht benötigt. Mit nur 15 Lehrkräften bleiben in der Sek I einzelne Freistunden, mit 40 keine.
+- Stundenplan: In der Q2 können Kurse ohne Lage bleiben (GE 5 Stunden), weil die Leistungskurse mit 5 Wochenstunden über viele Schienen verteilt sind. Das bleibt so, eine Verbesserung der Blockung wird nicht benötigt. Mit nur 15 Lehrkräften bleiben in der Sek I einzelne Freistunden, mit 40 keine.
+- Berufskollegs: Im Stundenplan bleiben Stunden ohne Lage (BK 12, SB 29).
 - In der UV bleiben diese Stunden ohne Lage. Fachräume und Kursräume werden nach Bedarf erzeugt, nicht aus der Schuldatei.
 - UV-Stundentafeln enthalten für beide Halbjahre die Wochenstunden des aktuellen Halbjahrs. Pausenaufsichten gibt es in der UV nicht, sie stehen nur im Stundenplan.
 - Die Deputate der Lehrkräfte werden bei der Kursverteilung nicht geprüft.

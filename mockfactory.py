@@ -53,6 +53,7 @@ from patch_schueler_parents import patch_schuler_parents
 from patch_schueler__company import patch_schueler_company
 from populate_schueler_leistungsdaten import populate_schueler_leistungsdaten
 from populate_abgaenger import populate_abgaenger
+from populate_ep_jahre import populate_ep_jahre
 
 
 def warnung(warnungen, text):
@@ -327,6 +328,13 @@ def run_full_setup(config, warnungen=None):
         warnung(warnungen, f"{failed} Leistungsdaten entries failed to create")
     else:
         print(f"✓ Created {created} Leistungsdaten entries ({skipped} skipped)")
+
+    print("\n[26/26] EP-Jahre...")
+    angelegt, failed = populate_ep_jahre(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den EP-Jahren")
+    else:
+        print(f"✓ {angelegt} EP-Jahre eingetragen")
 
     print("\n[26/26] Grundlagen der Oberstufe...")
     angelegt, failed = populate_oberstufe(config)
@@ -629,6 +637,11 @@ def main():
         help='Create Leistungsdaten (Fächer) for each Schueler, with "zeitraum" also earlier Lernabschnitte'
     )
     parser.add_argument(
+        '--populate-ep-jahre',
+        action='store_true',
+        help='Set EP-Jahre (Schuleingangsphase) in Lernabschnitte at schools with primary grades'
+    )
+    parser.add_argument(
         '--full-setup',
         action='store_true',
         help='Complete setup with all catalogs: create schema, initialize database, and populate all catalogs'
@@ -845,6 +858,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_schueler_leistungsdaten:
         created, skipped, failed = populate_schueler_leistungsdaten(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_ep_jahre:
+        _, failed = populate_ep_jahre(config)
         return 0 if failed == 0 else 1
     elif args.full_setup:
         return run_full_setup(config)

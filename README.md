@@ -716,6 +716,26 @@ Im `--full-setup` enthalten, nach dem Stundenplan. In der Schule entsteht die Un
 - Lerngruppen: Klassenunterricht je Klasse und Fach mit Lehrkraft. Kurse kommen per Kursimport wie im Client, jeweils mit Schülergruppe, Lehrkräften und Schienen. Die Oberstufe hat die Schienen ihrer Blockung, je Jahrgang eigene. Kurse der Sek I, die im Stundenplan gleichzeitig liegen (Religion, Wahlpflicht, E/G), bilden ein Band.
 - Unterrichte: eine Einheit je Wochenstunde mit Lage, Raum und Lehrkraft aus dem Stundenplan. Stunden, die der Stundenplan nicht unterbringen konnte, bleiben ohne Lage.
 
+### EP-Jahre (Schuleingangsphase)
+
+```bash
+python mockfactory.py --populate-ep-jahre
+```
+
+Im `--full-setup` enthalten, nach den Leistungsdaten.
+
+Lernabschnitte an Schulen mit Primarbereich (G, PS, V, S, KS, FW, HI, WF):
+
+| Jahrgang | Regelfall | Wiederholer |
+|----------|-----------|-------------|
+| 01 | E1 | E2 |
+| 02 | E2 | E3 |
+| 03, 04 | letzter Wert aus 02 | letzter Wert aus 02 |
+
+- Der Wert zählt die Schuljahre in der Eingangsphase, höchstens E3.
+- Liegt kein Abschnitt in 01 oder 02 an der Schule (Zuzug, kurze Historie), gilt E2, bei etwa 5 % E3.
+- Ab Jahrgang 05 steht der Wert beim Schulbesuch. Er stammt aus der Grundschule und bleibt unverändert (E2, bei etwa 5 % E3).
+
 ### Ankreuzkompetenzen
 
 ```bash
