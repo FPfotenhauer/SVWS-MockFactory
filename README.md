@@ -727,7 +727,7 @@ Im `--full-setup` enthalten. Die Texte stehen in `katalogdaten/ankreuzkompetenze
 - Stufen: „sicher“ bis „noch nicht“ (5) und ein Feld für Bemerkungen; bereits eingetragene Stufen bleiben.
 - Primarstufe (Jahrgänge 01 bis 04): 9 Kompetenzen zum Arbeits- und Sozialverhalten und für jedes Fach der Grundschule je Jahrgang 3, einschließlich evangelischer und katholischer Religionslehre.
 - Übrige Jahrgänge ohne gymnasiale Oberstufe: wenige Beispiele (Arbeits- und Sozialverhalten, Deutsch, Mathematik, Englisch).
-- Vorhandene Kompetenzen bleiben unverändert. Die Kompetenzen werden noch nicht je Schüler angekreuzt.
+- Vorhandene Kompetenzen bleiben unverändert. Bei den Schülern wird nichts angekreuzt, das bleibt dem Benutzer überlassen.
 
 ### Logos und Wiedervorlagen
 
