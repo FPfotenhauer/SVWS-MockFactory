@@ -204,7 +204,8 @@ def map_yeargroup_ids_by_kuerzel(jahrgaenge: List[dict]) -> Dict[str, int]:
         if isinstance(jg_id, int) and isinstance(kuerzel, str) and kuerzel.strip():
             key = kuerzel.strip().upper()
             mapping[key] = jg_id
-            numeric = numeric_from_text(key)
+            # nur reine Zahlen: die Semester S1-S6 (HI, WB) sind nicht die Jahrgänge 01-06
+            numeric = int(key) if key.isdigit() else None
             if numeric is not None:
                 mapping[str(numeric)] = jg_id
                 mapping[str(numeric).zfill(2)] = jg_id
@@ -409,7 +410,7 @@ def yeargroup_level(jahrgang_kuerzel: str) -> Optional[int]:
 
 def start_yeargroup_level_for_form(schulform: str) -> int:
     form = (schulform or '').upper()
-    if form in {'G', 'FW', 'PS', 'KS', 'V'}:
+    if form in {'G', 'FW', 'HI', 'PS', 'KS', 'V'}:
         return 1
     if form in {'BK', 'SB'}:
         return 1
@@ -719,7 +720,7 @@ def populate_schueler(
     extra_batches: List[dict] = []
     extra_class_sequence: List[dict] = []
 
-    primarstufe_schulformen = {'G', 'FW', 'PS', 'V'}
+    primarstufe_schulformen = {'G', 'FW', 'HI', 'PS', 'V'}
     extra_target_jahrgaenge: List[str] = []
     if extra_students_target > 0:
         if schulform in primarstufe_schulformen:
@@ -955,7 +956,8 @@ def populate_schueler(
                         if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
                             fehler = ergaenze_lernabschnitt(
                                 session, base_url, schueler_id,
-                                lernabschnitt_felder(aufnahme_ref_date.year, profil, id_foerderschwerpunkt))
+                                lernabschnitt_felder(aufnahme_ref_date.year, profil, id_foerderschwerpunkt,
+                                                     jahrgang_kuerzel))
                             if fehler:
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")

@@ -24,7 +24,7 @@ requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 RAND = random.Random()
 REQUEST_TIMEOUT = 20
-TARGET_JAHRGAENGE = {'05', '06', '07', '08', '09', '10', 'EF', 'Q1', 'Q2'}
+TARGET_JAHRGAENGE = {'05', '06', '07', '08', '09', '10', '11', '12', 'EF', 'Q1', 'Q2'}
 KINDERGARTEN_JAHRGAENGE = {'01', '02', '03', '04'}
 SCHULBESUCH_PATCH_KEY = 'idVorherigeSchule'
 VORIGE_ENTLASSGRUND_ID = 4
@@ -33,7 +33,7 @@ GRUNDSCHULE_EINSCHULUNGSART_ID = 51
 ID_GRUNDSCHULE_JAHRE_EINGANGSPHASE = 2
 ID_KUERZEL_GRUNDSCHULE_UEBERGANGSEMPFEHLUNG_KEY = 'idUebergangsempfehlungGrundschule'
 DEFAULT_GRUNDSCHULE_UEBERGANGSEMPFEHLUNG = 'R/GY'
-ALLOWED_SEK1_SCHULFORMEN = {'H', 'R', 'GY', 'GE', 'FW', 'S', 'SK', 'PS', 'SG'}
+ALLOWED_SEK1_SCHULFORMEN = {'H', 'R', 'GY', 'GE', 'FW', 'S', 'SK', 'PS', 'SG', 'HI'}
 
 
 def load_cache() -> List[dict]:

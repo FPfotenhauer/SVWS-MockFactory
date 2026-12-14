@@ -31,7 +31,7 @@ _THREAD_LOCAL = threading.local()
 _THREAD_SESSIONS: List[requests.Session] = []
 _THREAD_SESSIONS_LOCK = threading.Lock()
 
-TARGET_JAHRGAENGE = {'05', '06', '07', '08', '09', '10', 'EF', 'Q1', 'Q2'}
+TARGET_JAHRGAENGE = {'05', '06', '07', '08', '09', '10', '11', '12', 'EF', 'Q1', 'Q2'}
 LANGUAGE_BELEGUNGEN = (
     {
         'sprache': 'E',

@@ -170,7 +170,7 @@ def populate_abgaenger(config) -> Tuple[int, int]:
                 schueler_id = resp.json()['id']
                 if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
                     fehler = ergaenze_lernabschnitt(
-                        session, base_url, schueler_id, lernabschnitt_felder(jahr, profil, id_foerderschwerpunkt))
+                        session, base_url, schueler_id, lernabschnitt_felder(jahr, profil, id_foerderschwerpunkt, kuerzel_jg))
                     if fehler:
                         failed += 1
                         print(f"  {vorname} {daten['nachname']}: ❌ Organisationsform/Klassenart: {fehler}")

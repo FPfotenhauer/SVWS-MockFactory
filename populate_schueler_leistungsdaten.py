@@ -123,7 +123,9 @@ def _request(
 # ---------------------------------------------------------------------------
 
 # Stundentafeln, aus denen sich die einer Schulform zusammensetzt (die erste gewinnt je Jahrgang)
-STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H')}
+STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H'), 'HI': ('G', 'GE')}
+# Jahrgänge ohne eigene Stundentafel: (Schulform) -> {Jahrgang: Vorbild}
+JAHRGANG_WIE = {'HI': {'11': '10', '12': '10'}}
 
 
 def _load_stundentafeln() -> dict:
@@ -145,6 +147,8 @@ def _get_stundentafel_for_schulform(stundentafeln: dict, schulform: str) -> Opti
         jahrgaenge = {}
         for teil in teile:
             jahrgaenge.update({jg: f for jg, f in teil['jahrgaenge'].items() if jg not in jahrgaenge})
+        for jg, vorbild in JAHRGANG_WIE.get(schulform, {}).items():
+            jahrgaenge[jg] = jahrgaenge[vorbild]
         return {**teile[-1], 'bezeichnung': ' + '.join(t.get('bezeichnung', '') for t in teile),
                 'jahrgaenge': jahrgaenge}
 
@@ -607,7 +611,8 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
     def _felder(schuljahr: int, klasse: dict, schueler: dict) -> Optional[dict]:
         """Organisationsform usw. für einen neuen Lernabschnitt; BK/SB aus dem Bildungsgang der Klasse."""
         if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
-            return lernabschnitt_felder(schuljahr, profil, schueler.get('idFoerderschwerpunkt'))
+            return lernabschnitt_felder(schuljahr, profil, schueler.get('idFoerderschwerpunkt'),
+                                        jahrgang_map.get(klasse.get('idJahrgang')))
         if klasse.get('idFachklasse'):
             from berufskolleg import lernabschnitt_felder_bk
             return lernabschnitt_felder_bk(klasse, schueler.get('idFoerderschwerpunkt'))

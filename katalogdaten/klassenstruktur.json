@@ -13,8 +13,8 @@
       ]
     },
     {
-      "name": "Gymnasium, Gesamtschule, Hibernia, Förderschule im Bereich Gymnasium (Sekundarstufe I+II)",
-      "schulformen": ["GY", "GE", "HI", "SG"],
+      "name": "Gymnasium, Gesamtschule, Förderschule im Bereich Gymnasium (Sekundarstufe I+II)",
+      "schulformen": ["GY", "GE", "SG"],
       "jahrgaenge": [
         {"kuerzel": "05", "beschreibung": "Jahrgang 05"},
         {"kuerzel": "06", "beschreibung": "Jahrgang 06"},
@@ -53,6 +53,24 @@
         {"kuerzel": "08", "beschreibung": "Jahrgang 08"},
         {"kuerzel": "09", "beschreibung": "Jahrgang 09"},
         {"kuerzel": "10", "beschreibung": "Jahrgang 10"}
+      ]
+    },
+    {
+      "name": "Hibernia",
+      "schulformen": ["HI"],
+      "jahrgaenge": [
+        {"kuerzel": "01", "beschreibung": "Jahrgang 01"},
+        {"kuerzel": "02", "beschreibung": "Jahrgang 02"},
+        {"kuerzel": "03", "beschreibung": "Jahrgang 03"},
+        {"kuerzel": "04", "beschreibung": "Jahrgang 04"},
+        {"kuerzel": "05", "beschreibung": "Jahrgang 05"},
+        {"kuerzel": "06", "beschreibung": "Jahrgang 06"},
+        {"kuerzel": "07", "beschreibung": "Jahrgang 07"},
+        {"kuerzel": "08", "beschreibung": "Jahrgang 08"},
+        {"kuerzel": "09", "beschreibung": "Jahrgang 09"},
+        {"kuerzel": "10", "beschreibung": "Jahrgang 10"},
+        {"kuerzel": "11", "beschreibung": "Jahrgang 11"},
+        {"kuerzel": "12", "beschreibung": "Jahrgang 12"}
       ]
     },
     {

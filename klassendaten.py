@@ -36,6 +36,11 @@ SCHULWEITE_GLIEDERUNGEN = {
 }
 # Gliederung, wenn die Schuldatei keine nennt und die Standardgliederung (***) nicht zulässig ist
 STANDARD_GLIEDERUNG = {'KS': 'AB'}
+# Schulformen, deren Gliederung vom Jahrgang abhängt
+GLIEDERUNG_JE_JAHRGANG = {
+    'HI': {'07': 'H01', '08': 'H01', '09': 'H01', '10': 'H01',   # Berufsgrundbildung
+           '11': 'H02', '12': 'H02'},                             # Berufsausbildung
+}
 
 
 class Schulprofil(NamedTuple):
@@ -88,10 +93,11 @@ def _gliederungen() -> list:
         return [h for e in json.load(f)['Schulgliederung']['daten'] for h in e['historie']]
 
 
-def id_schulgliederung(schuljahr: int, profil: Schulprofil) -> Optional[int]:
+def id_schulgliederung(schuljahr: int, profil: Schulprofil, jahrgang: Optional[str] = None) -> Optional[int]:
     """Die im Schuljahr gültige ID der Gliederung der Schule, sonst None."""
+    schluessel = GLIEDERUNG_JE_JAHRGANG.get(profil.schulform, {}).get(jahrgang, profil.gliederung)
     for h in _gliederungen():
-        if (h['schluessel'] == profil.gliederung and profil.schulform in h['schulformen']
+        if (h['schluessel'] == schluessel and profil.schulform in h['schulformen']
                 and (h['gueltigVon'] or 0) <= schuljahr <= (h['gueltigBis'] or 9999)):
             return h['id']
     return None
@@ -114,12 +120,13 @@ def waehle_foerderschwerpunkt(profil: Schulprofil, ids: Dict[str, int], rand: ra
     return rand.choice(moeglich)
 
 
-def lernabschnitt_felder(schuljahr: int, profil: Schulprofil, id_foerderschwerpunkt: Optional[int] = None) -> dict:
+def lernabschnitt_felder(schuljahr: int, profil: Schulprofil, id_foerderschwerpunkt: Optional[int] = None,
+                         jahrgang: Optional[str] = None) -> dict:
     felder = {
         'idOrganisationsform': id_organisationsform(schuljahr, profil),
         'idKlassenart': id_klassenart(schuljahr),
     }
-    gliederung = id_schulgliederung(schuljahr, profil)
+    gliederung = id_schulgliederung(schuljahr, profil, jahrgang)
     if gliederung is not None:
         felder['idSchulgliederung'] = gliederung
     if id_foerderschwerpunkt is not None:

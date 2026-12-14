@@ -42,6 +42,7 @@ LEHRAEMTER = {
     'GE': [('27', 11), ('18', 9)],
     'GY': [('27', 1)],
     'SG': [('27', 2), ('08', 1)],
+    'HI': [('04', 1), ('27', 2)],
     'FW': [('04', 1), ('27', 2)],
     'WB': [('27', 1)],
     'BK': [('35', 1)],
@@ -53,8 +54,8 @@ FOERDERSCHULEN = {'S', 'SR', 'KS', 'WF'}
 # Allgemeine Schulen mit Gemeinsamem Lernen haben auch Sonderpädagogen
 MIT_SONDERPAEDAGOGEN = {'G', 'H', 'R', 'GE', 'SK', 'GM', 'PS'}
 
-SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW', 'SG'}
-SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB', 'SG'}
+SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW', 'SG', 'HI'}
+SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB', 'SG', 'HI'}
 LEHRAEMTER_SEK2 = {'27', '35'}
 LEHRAMT_GY_GE = '27'
 

@@ -139,7 +139,7 @@ def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl
     per_jahrgang = max(1, int(anzahl_schueler / len(template) // CLASSES_PER_STUDENT))
 
     def is_single(kuerzel):
-        return schulform in ['GY', 'GE', 'HI', 'SG'] and kuerzel in OBERSTUFE
+        return schulform in ['GY', 'GE', 'SG'] and kuerzel in OBERSTUFE
 
     def class_kuerzel(jg, index):
         if is_single(jg['kuerzel']):
@@ -159,6 +159,7 @@ def build_class_plan(schulform: str, group: dict, jahrgaenge: List[dict], anzahl
             plan.append({
                 'kuerzel': kuerzel,
                 'idJahrgang': jg_id,
+                'jahrgang': jg['kuerzel'],
                 'parallelitaet': 'A' if single else generate_class_suffix(index)[0].upper(),
                 'beschreibung': f"Jahrgang {jg['kuerzel']}" if single else f"Klasse {kuerzel}",
                 'sortierung': len(plan) + 1,
@@ -181,7 +182,7 @@ def class_payload(schulform: str, spec: dict, section: dict, id_vorgaenger: Opti
     }
     # For certain Schulformen the API may reject a fixed idSchulgliederung,
     # omitting the field lets the server pick a valid default.
-    gliederung = id_schulgliederung(section['schuljahr'], profil)
+    gliederung = id_schulgliederung(section['schuljahr'], profil, spec['jahrgang'])
     if gliederung is not None:
         payload['idSchulgliederung'] = gliederung
     elif schulform not in ['H', 'SK', 'R', 'SR', 'S']:
@@ -345,7 +346,8 @@ def populate_classes(config) -> Tuple[int, int]:
 
     if created:
         # .klassen_cache.json enthält nur die Klassen des aktuellen Abschnitts
-        save_json(CACHE_FILE, [{'id': c['id'], 'kuerzel': c['kuerzel']} for c in history[-1]['klassen']])
+        save_json(CACHE_FILE, [{'id': c['id'], 'kuerzel': c['kuerzel'], 'idJahrgang': c['idJahrgang']}
+                               for c in history[-1]['klassen']])
         save_json(HISTORY_CACHE_FILE, history)
         print(f"\n💾 Klassen-IDs in Cache gespeichert")
 

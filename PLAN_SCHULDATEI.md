@@ -37,9 +37,11 @@ Lauf über alle 18 Testschulen (`--alle-testschulen`, 300 Schüler, 40 Lehrkräf
 - Ohne Fehler: 593001 G, 593002 H, 593005 R, 593006 PS, 593007 SK, 593008 GE, 593009 FW, 593012 GY. Dazu die bekannten HTTP-Fehler (Logos, inzwischen behoben; `schulen/create`).
 - Kursarten nicht zulässig: WPI für die zweite Fremdsprache an S, SR, V und WF, PUT am BK und SB. Behoben in `kursunterricht.py`: WP1FS an R/H/S/SR, WPF an V, sonst Prüfung gegen den Katalog `ZulaessigeKursart`; BK/SB ohne Kursunterricht. Gegenprobe 593004 S und 593014 BK ohne Fehler.
 - BK 593014 und SB 593018 laufen im Komplettaufbau durch, mit Stundenplan und UV (258 bzw. 269 Unterrichte).
-- Offen: 593010 HI legt 100 von 300 Schülern nicht an („Der Jahrgang mit der ID 17 ist für die Klasse mit der ID 37 nicht zulässig“, Klassen 05a/06a). 593013 WB bricht beim Klassenaufbau ab (keine Klassenstruktur).
+- Offen: 593013 WB bricht beim Klassenaufbau ab (keine Klassenstruktur).
 
 SG 593017 und KS 593015 laufen seit dem 14.12.2026 im Komplettaufbau durch. SG: wie ein Gymnasium mit Oberstufe, Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3483 Oberstufennoten, Stundenplan 517 von 520 Stunden. KS: Jahrgänge 01–10, Gliederung AB, Stundenplan 263 von 263 Stunden.
+
+HI 593010 läuft seit dem 14.12.2026 im Komplettaufbau durch: Jahrgänge 01–12, Gliederung H01 in 07–10 und H02 in 11–12, Stundenplan 330 von 330 Stunden. Die fehlenden 100 Schüler lagen daran, dass das Semester „S5“ den Jahrgang „05“ überschrieb (`S6` entsprechend `06`).
 
 ## Noch nicht getestet
 
@@ -51,6 +53,8 @@ SG 593017 und KS 593015 laufen seit dem 14.12.2026 im Komplettaufbau durch. SG: 
 
 ## Zu prüfende Annahmen
 
+- Hibernia (HI): Jahrgänge 01 bis 12 ohne die Semester S1–S6 des Kollegs (keine Laufbahnplanung). Stundentafel der Grundschule, ab 5 der Gesamtschule, 11 und 12 wie 10; keine berufsbildenden Fächer. Lehrämter Grundschule und Gymnasium/Gesamtschule.
+- Freie Waldorfschule (FW): bisher nur Jahrgänge 01–04 in `klassenstruktur.json`, der Katalog erlaubt 01–13.
 - Förderschule im Bereich Gymnasium (SG): Aufbau wie ein Gymnasium (05 bis Q2), Lehrkräfte etwa zu zwei Dritteln mit Lehramt Gymnasium/Gesamtschule, sonst Sonderpädagogik.
 - Klinikschule (KS): Jahrgänge 01 bis 10, Gliederung allgemeinbildend, Stundentafel der Grundschule bzw. Hauptschule.
 - Berufskolleg: Standardangebot an Bildungsgängen und Fachklassen (`ANGEBOT` in `berufskolleg.py`), solange die Schuldatei keine BK-Gliederungen enthält; etwa 22 Schüler je Klasse (Teilzeitklassen der dualen Ausbildung mehr, Fachschule weniger). Alter zu Beginn des Bildungsgangs je Gliederung (`ALTER_BEI_BEGINN`), Dauer des Bildungsgangs in Halbjahren. SB-Schüler bekommen nur dann einen Förderschwerpunkt, wenn die Schuldatei einen nennt (bei 593018 nicht).

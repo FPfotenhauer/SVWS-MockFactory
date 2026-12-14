@@ -457,11 +457,12 @@ Das Programm generiert Klassen dynamisch:
 
 **Schulformspezifische Jahrgänge** (aus klassenstruktur.json):
 - **Grundschule, Freie Waldorfschule** (G, FW): 01-04
-- **Gymnasium, Gesamtschule, Hibernia, Förderschule im Bereich Gymnasium** (GY, GE, HI, SG): 05-10, EF, Q1, Q2
+- **Gymnasium, Gesamtschule, Förderschule im Bereich Gymnasium** (GY, GE, SG): 05-10, EF, Q1, Q2
   - Jahrgänge 05-10: Mehrere Parallelklassen (05a, 05b, 06a, ...)
   - **EF, Q1, Q2**: Jeweils **eine Klasse** ohne Suffix (EF, Q1, Q2) mit allen Schülern des Jahrgangs
 - **Haupt-, Real-, Sekundarschulen** (H, SK, R, SR, S, WF): 05-10
 - **PRIMUS, Klinikschule, Volksschule** (PS, KS, V): 01-10
+- **Hibernia** (HI): 01-12, ohne die Semester des Kollegs; Gliederung H01 (Berufsgrundbildung) in 07-10, H02 (Berufsausbildung) in 11-12
 - **Berufskolleg** (BK, SB): Klassen nach Bildungsgängen, siehe [Berufskolleg](#berufskolleg-bk-und-sb)
 
 **Klassennamen**:
@@ -566,7 +567,7 @@ Legt für jeden Schüler Leistungsdaten nach `katalogdaten/Stundentafeln.json` a
 
 Die Grundschule folgt der Stundentafel der AO-GS (Fassung ab 1.8.2025): 21, 22, 26 und 26 Wochenstunden in den Klassen 1 bis 4 einschließlich Religion. Englisch beginnt in Klasse 3, Mathematik hat durchgehend 5 Stunden.
 
-Schulformen ohne eigene Stundentafel setzen sie zusammen (`STUNDENTAFEL_AUS`): die Förderschule im Bereich Gymnasium (SG) folgt dem Gymnasium, die Klinikschule (KS) in 1 bis 4 der Grundschule und in 5 bis 10 der Hauptschule.
+Schulformen ohne eigene Stundentafel setzen sie zusammen (`STUNDENTAFEL_AUS`): die Förderschule im Bereich Gymnasium (SG) folgt dem Gymnasium, die Klinikschule (KS) in 1 bis 4 der Grundschule und in 5 bis 10 der Hauptschule, Hibernia (HI) in 1 bis 4 der Grundschule und in 5 bis 10 der Gesamtschule (11 und 12 wie 10).
 
 Fächer mit gleichem ASD-Kürzel (`statistik` in der Stundentafel, z.B. Lesen, Sprachgebrauch und Rechtschreibung zu `D`) unterrichtet in einer Klasse dieselbe Lehrkraft. Ein Fach unterrichtet, wer es als Unterrichtsfach hat (`--populate-lehrer-qualifikation`); die Klassenleitung bekommt bis zu zwei ihrer Fächer. Ohne Qualifikationen werden die Lehrkräfte zufällig zugeordnet.
 
