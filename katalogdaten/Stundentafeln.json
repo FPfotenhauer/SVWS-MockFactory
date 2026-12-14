@@ -1,6 +1,80 @@
 {
   "version": "1.0",
   "schulformen": {
+    "FW": {
+      "bezeichnung": "Freie Waldorfschule (nur Fremdsprachen)",
+      "jahrgaenge": {
+        "01": [
+          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 2, "text": "Französisch"}
+        ],
+        "02": [
+          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 2, "text": "Französisch"}
+        ],
+        "03": [
+          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 2, "text": "Französisch"}
+        ],
+        "04": [
+          {"schluessel": "E", "wochenstunden": 2, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 2, "text": "Französisch"}
+        ],
+        "05": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "06": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "07": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "08": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "09": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "10": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ]
+      }
+    },
+    "WF": {
+      "bezeichnung": "Waldorfförderschule (nur Fremdsprachen)",
+      "jahrgaenge": {
+        "05": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "06": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "07": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "08": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "09": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ],
+        "10": [
+          {"schluessel": "E", "wochenstunden": 3, "text": "Englisch"},
+          {"schluessel": "F", "wochenstunden": 3, "text": "Französisch"}
+        ]
+      }
+    },
     "H": {
       "bezeichnung": "Hauptschule",
       "jahrgaenge": {

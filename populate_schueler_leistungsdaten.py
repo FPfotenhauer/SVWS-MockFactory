@@ -128,6 +128,24 @@ STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H'), 'HI': ('G', 'GE')}
 JAHRGANG_WIE = {'HI': {'11': '10', '12': '10'}}
 
 
+# Fächer der Lehrkräfte an Schulen, die nur Fremdsprachen melden (unterrichtet wird mehr)
+LEHRFAECHER_AUS = {'FW': ('G', 'GE'), 'WF': ('GE',)}
+
+
+def lehrer_stundentafel(stundentafeln: dict, schulform: str) -> Optional[dict]:
+    """Die Stundentafel, nach der die Lehrkräfte ihre Fächer bekommen."""
+    tafel = _get_stundentafel_for_schulform(stundentafeln, schulform)
+    if schulform not in LEHRFAECHER_AUS:
+        return tafel
+    jahrgaenge = {}
+    for name in LEHRFAECHER_AUS[schulform]:
+        jahrgaenge.update(stundentafeln['schulformen'][name]['jahrgaenge'])
+    for jg, sprachen in tafel['jahrgaenge'].items():
+        kuerzel = {f['schluessel'] for f in sprachen}
+        jahrgaenge[jg] = [f for f in jahrgaenge.get(jg, []) if f['schluessel'] not in kuerzel] + sprachen
+    return {**tafel, 'jahrgaenge': jahrgaenge}
+
+
 def _load_stundentafeln() -> dict:
     path = Path(__file__).parent / 'katalogdaten' / 'Stundentafeln.json'
     with open(path, 'r', encoding='utf-8') as f:

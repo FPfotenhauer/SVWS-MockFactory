@@ -3,8 +3,8 @@
   "classNamingPattern": "Uses lowercase letters: a-z (26), then aa-az (26), ba-bz (26), ca-cz (26), etc. Supports up to 676 classes per grade level.",
   "groups": [
     {
-      "name": "Grundschule und Freie Waldorfschule (Primarstufe)",
-      "schulformen": ["G", "FW"],
+      "name": "Grundschule (Primarstufe)",
+      "schulformen": ["G"],
       "jahrgaenge": [
         {"kuerzel": "01", "beschreibung": "Jahrgang 01"},
         {"kuerzel": "02", "beschreibung": "Jahrgang 02"},
@@ -40,8 +40,8 @@
       ]
     },
     {
-      "name": "PRIMUS, Klinikschule, Volksschule",
-      "schulformen": ["PS", "KS", "V"],
+      "name": "PRIMUS, Klinikschule, Volksschule, Freie Waldorfschule",
+      "schulformen": ["PS", "KS", "V", "FW"],
       "jahrgaenge": [
         {"kuerzel": "01", "beschreibung": "Jahrgang 01"},
         {"kuerzel": "02", "beschreibung": "Jahrgang 02"},

@@ -21,7 +21,7 @@ from kursunterricht import (
 from oberstufe import (
     NEUE_SPRACHE, SCHULFORMEN, beginn_zweite_sprache, ensure_neue_sprache, mit_zweiter_sprache)
 from populate_schueler_leistungsdaten import (
-    _asd, _collect_fachschluessel, _ensure_faecher, _get_stundentafel_for_schulform, _load_stundentafeln)
+    _asd, _collect_fachschluessel, _ensure_faecher, _load_stundentafeln, lehrer_stundentafel)
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -198,7 +198,7 @@ def populate_lehrer_qualifikation(config) -> Tuple[int, int]:
         stammdaten = resp.json()
         schulform = (stammdaten.get('schulform') or 'GY').upper()
         profil = schulprofil(stammdaten)
-        tafel = _get_stundentafel_for_schulform(_load_stundentafeln(), schulform)
+        tafel = lehrer_stundentafel(_load_stundentafeln(), schulform)
         if schulform in SCHULFORMEN:
             jahrgaenge_sek1 = mit_zweiter_sprache(tafel['jahrgaenge'], beginn_zweite_sprache(profil.gliederung))
             oberstufe = [{'schluessel': s, 'wochenstunden': n, 'text': s} for s, n in OBERSTUFE_STUNDEN.items()]

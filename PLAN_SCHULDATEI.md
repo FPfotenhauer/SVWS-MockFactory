@@ -54,7 +54,7 @@ HI 593010 läuft seit dem 14.12.2026 im Komplettaufbau durch: Jahrgänge 01–12
 ## Zu prüfende Annahmen
 
 - Hibernia (HI): Jahrgänge 01 bis 12 ohne die Semester S1–S6 des Kollegs (keine Laufbahnplanung). Stundentafel der Grundschule, ab 5 der Gesamtschule, 11 und 12 wie 10; keine berufsbildenden Fächer. Lehrämter Grundschule und Gymnasium/Gesamtschule.
-- Freie Waldorfschule (FW): bisher nur Jahrgänge 01–04 in `klassenstruktur.json`, der Katalog erlaubt 01–13.
+- Waldorfschulen (FW 01–10, WF 05–10): Sie melden nur den Fremdsprachenunterricht, angelegt sind Englisch und Französisch ab dem ersten Jahrgang (1–4 je 2, ab 5 je 3 Wochenstunden). FW 11–13 fehlen vorerst. Hibernia (HI) behält die volle Stundentafel.
 - Förderschule im Bereich Gymnasium (SG): Aufbau wie ein Gymnasium (05 bis Q2), Lehrkräfte etwa zu zwei Dritteln mit Lehramt Gymnasium/Gesamtschule, sonst Sonderpädagogik.
 - Klinikschule (KS): Jahrgänge 01 bis 10, Gliederung allgemeinbildend, Stundentafel der Grundschule bzw. Hauptschule.
 - Berufskolleg: Standardangebot an Bildungsgängen und Fachklassen (`ANGEBOT` in `berufskolleg.py`), solange die Schuldatei keine BK-Gliederungen enthält; etwa 22 Schüler je Klasse (Teilzeitklassen der dualen Ausbildung mehr, Fachschule weniger). Alter zu Beginn des Bildungsgangs je Gliederung (`ALTER_BEI_BEGINN`), Dauer des Bildungsgangs in Halbjahren. SB-Schüler bekommen nur dann einen Förderschwerpunkt, wenn die Schuldatei einen nennt (bei 593018 nicht).

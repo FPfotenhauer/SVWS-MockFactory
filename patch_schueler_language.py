@@ -18,7 +18,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 
-from klassendaten import schulprofil
+from klassendaten import NUR_FREMDSPRACHEN, schulprofil
 from oberstufe import SCHULFORMEN, beginn_zweite_sprache, sprachbelegungen
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -254,7 +254,9 @@ def patch_schuler_language(config) -> Tuple[int, int, int]:
             return 0, 0, 1, lines
 
         jahrgang_kuerzel = resolve_jahrgang_kuerzel(schueler, jahrgang_id_to_kuerzel)
-        if jahrgang_kuerzel not in TARGET_JAHRGAENGE:
+        beginn = NUR_FREMDSPRACHEN.get(profil.schulform)
+        primar_waldorf = beginn == '01' and jahrgang_kuerzel in ('01', '02', '03', '04')
+        if jahrgang_kuerzel not in TARGET_JAHRGAENGE and not primar_waldorf:
             lines.append(f"[{idx}/{total}] {vorname} {nachname}: ↷ Jahrgang {jahrgang_kuerzel or '-'} nicht im Zielbereich")
             return 0, 1, 0, lines
 
@@ -284,7 +286,11 @@ def patch_schuler_language(config) -> Tuple[int, int, int]:
             )
 
         belegungen = LANGUAGE_BELEGUNGEN
-        if profil.schulform in SCHULFORMEN:
+        if beginn:
+            belegungen = [{'sprache': sprache, 'reihenfolge': nr, 'belegungVonJahrgang': beginn,
+                           'belegungVonAbschnitt': 1, 'belegungBisAbschnitt': 2}
+                          for nr, sprache in enumerate(('E', 'F'), 1)]
+        elif profil.schulform in SCHULFORMEN:
             belegungen = sprachbelegungen(
                 schueler_id, profil.schulform, jahrgang_kuerzel, beginn_zweite_sprache(profil.gliederung))
             # Wer schon eine zweite Sprache hat, bekommt keine weitere

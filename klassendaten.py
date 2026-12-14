@@ -36,6 +36,8 @@ SCHULWEITE_GLIEDERUNGEN = {
 }
 # Gliederung, wenn die Schuldatei keine nennt und die Standardgliederung (***) nicht zulässig ist
 STANDARD_GLIEDERUNG = {'KS': 'AB'}
+# Waldorfschulen melden nur den Fremdsprachenunterricht: erster Jahrgang der beiden Sprachen
+NUR_FREMDSPRACHEN = {'FW': '01', 'WF': '05'}
 # Schulformen, deren Gliederung vom Jahrgang abhängt
 GLIEDERUNG_JE_JAHRGANG = {
     'HI': {'07': 'H01', '08': 'H01', '09': 'H01', '10': 'H01',   # Berufsgrundbildung
