@@ -360,6 +360,8 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
             return 0, 0, len(schueler_list)
 
         sek1_erste_schulform = resolve_sek1_erste_schulform(stammdaten)
+        # Am Weiterbildungskolleg liegt die Sek I lange zurück, unabhängig vom Semester
+        erwachsene = str(stammdaten.get('schulform') or '').upper() == 'WB'
         stichtag = bezugsdatum(config)
 
         print('Lade Jahrgänge...')
@@ -427,7 +429,7 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
             jahrgang_kuerzel = resolve_jahrgang_kuerzel(schueler, jahrgang_id_to_kuerzel)
 
             # Handle Kindergarten for grades 01-04
-            if jahrgang_kuerzel in KINDERGARTEN_JAHRGAENGE:
+            if jahrgang_kuerzel in KINDERGARTEN_JAHRGAENGE and not erwachsene:
                 if not kindergaerten_ids:
                     skipped += 1
                     print(f"[{idx}/{total}] {vorname} {nachname}: ↷ Keine Kindergärten verfügbar")
@@ -464,7 +466,7 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
                 continue
 
             # Handle Grundschule for grades 05-Q2
-            if jahrgang_kuerzel not in TARGET_JAHRGAENGE:
+            if jahrgang_kuerzel not in TARGET_JAHRGAENGE and not erwachsene:
                 skipped += 1
                 print(f"[{idx}/{total}] {vorname} {nachname}: ↷ Jahrgang {jahrgang_kuerzel or '-'} nicht im Zielbereich")
                 continue
@@ -480,7 +482,7 @@ def patch_schueler_schulbesuch(config) -> Tuple[int, int, int]:
                 grundschule_id = RAND.choice(grundschulen_ids)
                 vorige_entlassdatum = resolve_vorige_entlassdatum(schueler.get('aufnahmedatum'), stichtag)
                 sek1_wechsel = resolve_year_from_aufnahmedatum(schueler.get('aufnahmedatum'), stichtag)
-                if schueler.get('zuzug') and extract_year_prefix(geburtsdatum) is not None:
+                if (schueler.get('zuzug') or erwachsene) and extract_year_prefix(geburtsdatum) is not None:
                     # Zugezogene sind nicht erst mit der Aufnahme hier in die Sek I gewechselt
                     sek1_wechsel = extract_year_prefix(geburtsdatum) + 10
                 grundschule_einschulungsjahr = resolve_grundschule_einschulungsjahr(

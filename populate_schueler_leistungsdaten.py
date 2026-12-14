@@ -28,7 +28,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
-from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, lernabschnitt_felder, schulprofil
+from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, bildungsgang_modul, lernabschnitt_felder, schulprofil
 from oberstufe import (
     SCHULFORMEN, ZWEITE_SPRACHEN, beginn_zweite_sprache, mit_zweiter_sprache, zweite_sprache)
 
@@ -134,6 +134,8 @@ LEHRFAECHER_AUS = {'FW': ('G', 'GE'), 'WF': ('GE',)}
 
 def lehrer_stundentafel(stundentafeln: dict, schulform: str) -> Optional[dict]:
     """Die Stundentafel, nach der die Lehrkräfte ihre Fächer bekommen."""
+    if schulform == 'WB':
+        return bildungsgang_modul(schulform).stundentafel()
     tafel = _get_stundentafel_for_schulform(stundentafeln, schulform)
     if schulform not in LEHRFAECHER_AUS:
         return tafel
@@ -455,7 +457,10 @@ def _laufbahn(history: List[dict], schueler: dict, id_aktuell: int) -> List[Tupl
         return [(history[-1], {'id': schueler.get('idKlasse')})]
 
     result = [(history[-1], klasse)]
-    aufnahme = str(schueler.get('aufnahmedatum') or '')[:4]
+    datum = str(schueler.get('aufnahmedatum') or '')
+    aufnahme = datum[:4]
+    if aufnahme.isdigit() and datum[5:7] < '08':
+        aufnahme = str(int(aufnahme) - 1)
     # Neuaufnahmen (Status 0) waren vorher nicht an der Schule
     if schueler.get('statusOverride') == 0 or not aufnahme.isdigit():
         return result
@@ -545,10 +550,10 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             # Stundentafel wählen
             stundentafeln = _load_stundentafeln()
             st_schulform = _get_stundentafel_for_schulform(stundentafeln, schulform)
-            if schulform in ('BK', 'SB'):
+            modul = bildungsgang_modul(schulform)
+            if modul:
                 # Stundentafel je Bildungsgang, Jahrgang und Halbjahr aus der Klassenhistorie
-                from berufskolleg import stundentafel
-                st_schulform = stundentafel(_load_cache('.klassen_historie_cache.json'))
+                st_schulform = modul.stundentafel(_load_cache('.klassen_historie_cache.json'))
                 if not st_schulform['jahrgaenge']:
                     print('  ℹ️  Keine Bildungsgänge in .klassen_historie_cache.json → nur Lernabschnitte')
             if st_schulform is None:
@@ -586,12 +591,11 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             seed = str(RAND.random())
             aktuell = history[-1]['schuljahr'] if history else None
             abschnitte = history[:-1] + [{'schuljahr': aktuell, 'klassen': klassen_cache}]
-            if schulform in ('BK', 'SB') and history:
+            if modul and history:
                 # Die Klassen der Historie kennen ihren Bildungsgang, auch im aktuellen Abschnitt
-                from berufskolleg import stundentafel_schluessel
                 for abschnitt in history:
                     for klasse in abschnitt['klassen']:
-                        klasse['stundentafel'] = stundentafel_schluessel(klasse, abschnitt)
+                        klasse['stundentafel'] = modul.stundentafel_schluessel(klasse, abschnitt)
                 abschnitte = history
             klassen_fach_lehrer = {}
             for abschnitt in abschnitte:
@@ -631,9 +635,8 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
         if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
             return lernabschnitt_felder(schuljahr, profil, schueler.get('idFoerderschwerpunkt'),
                                         jahrgang_map.get(klasse.get('idJahrgang')))
-        if klasse.get('idFachklasse'):
-            from berufskolleg import lernabschnitt_felder_bk
-            return lernabschnitt_felder_bk(klasse, schueler.get('idFoerderschwerpunkt'))
+        if klasse.get('bildungsgang'):
+            return modul.lernabschnitt_felder_bk(klasse, schueler.get('idFoerderschwerpunkt'))
         return None
 
     def process_student(args: Tuple[int, dict]) -> Tuple[int, int, int, List[str]]:

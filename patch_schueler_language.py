@@ -256,7 +256,7 @@ def patch_schuler_language(config) -> Tuple[int, int, int]:
         jahrgang_kuerzel = resolve_jahrgang_kuerzel(schueler, jahrgang_id_to_kuerzel)
         beginn = NUR_FREMDSPRACHEN.get(profil.schulform)
         primar_waldorf = beginn == '01' and jahrgang_kuerzel in ('01', '02', '03', '04')
-        if jahrgang_kuerzel not in TARGET_JAHRGAENGE and not primar_waldorf:
+        if jahrgang_kuerzel not in TARGET_JAHRGAENGE and not primar_waldorf and profil.schulform != 'WB':
             lines.append(f"[{idx}/{total}] {vorname} {nachname}: ↷ Jahrgang {jahrgang_kuerzel or '-'} nicht im Zielbereich")
             return 0, 1, 0, lines
 

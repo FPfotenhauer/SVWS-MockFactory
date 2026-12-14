@@ -22,6 +22,17 @@ ALLINONE = Path(__file__).parent / 'katalogdaten' / 'allinone.json'
 # Schulformen mit eigenen Katalogen für die Organisationsform
 OHNE_ALLGEMEINBILDENDE_FORM = {'BK', 'SB', 'WB'}
 
+
+def bildungsgang_modul(schulform: str):
+    """Das Modul für Schulformen mit Klassen nach Bildungsgängen (BK, SB, WB), sonst None."""
+    if schulform in ('BK', 'SB'):
+        import berufskolleg
+        return berufskolleg
+    if schulform == 'WB':
+        import weiterbildungskolleg
+        return weiterbildungskolleg
+    return None
+
 FOERDERSCHULEN = {'S', 'SG', 'SR', 'KS', 'WF'}
 # Anteil der Schüler mit Förderschwerpunkt an anderen Schulen (Gemeinsames Lernen)
 ANTEIL_GEMEINSAMES_LERNEN = 0.05

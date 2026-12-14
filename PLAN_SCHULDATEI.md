@@ -37,7 +37,7 @@ Lauf über alle 18 Testschulen (`--alle-testschulen`, 300 Schüler, 40 Lehrkräf
 - Ohne Fehler: 593001 G, 593002 H, 593005 R, 593006 PS, 593007 SK, 593008 GE, 593009 FW, 593012 GY. Dazu die bekannten HTTP-Fehler (Logos, inzwischen behoben; `schulen/create`).
 - Kursarten nicht zulässig: WPI für die zweite Fremdsprache an S, SR, V und WF, PUT am BK und SB. Behoben in `kursunterricht.py`: WP1FS an R/H/S/SR, WPF an V, sonst Prüfung gegen den Katalog `ZulaessigeKursart`; BK/SB ohne Kursunterricht. Gegenprobe 593004 S und 593014 BK ohne Fehler.
 - BK 593014 und SB 593018 laufen im Komplettaufbau durch, mit Stundenplan und UV (258 bzw. 269 Unterrichte).
-- Offen: 593013 WB bricht beim Klassenaufbau ab (keine Klassenstruktur).
+WB 593013 läuft seit dem 14.12.2026 im Komplettaufbau durch: 154 Klassen in 7 Semestern, Abendrealschule, Abendgymnasium und Kolleg, Stundenplan 236 von 236 Stunden. Damit sind alle 18 Testschulen einmal durchgelaufen, aber nicht alle mit dem letzten Stand.
 
 SG 593017 und KS 593015 laufen seit dem 14.12.2026 im Komplettaufbau durch. SG: wie ein Gymnasium mit Oberstufe, Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3483 Oberstufennoten, Stundenplan 517 von 520 Stunden. KS: Jahrgänge 01–10, Gliederung AB, Stundenplan 263 von 263 Stunden.
 
@@ -47,12 +47,13 @@ HI 593010 läuft seit dem 14.12.2026 im Komplettaufbau durch: Jahrgänge 01–12
 
 - Wahlpflichtkurse nur an Gymnasium und Gesamtschule geprüft; Realschule, Sekundar- und Hauptschule stehen aus.
 - Grund- und Erweiterungskurse nur an der Gesamtschule geprüft (593008); Sekundar- und Hauptschule stehen aus.
-- Stundenplan und Unterrichtsverteilung laufen an allen Schulformen außer WB durch; inhaltlich nur an GY, GE und G geprüft.
+- Stundenplan und Unterrichtsverteilung laufen an allen Schulformen durch; inhaltlich nur an GY, GE und G geprüft.
 - Ob die SVG-Logos auch im Ausdruck erscheinen.
 - Die geänderten Kursarten nur an 593004 S nachgeprüft; SR, V und WF stehen aus.
 
 ## Zu prüfende Annahmen
 
+- Weiterbildungskolleg (WB): alle drei Bildungsgänge, Aufnahme zu jedem Semester, nur Vollbeleger, feste Leistungskurse je Bildungsgang, Stundentafeln in `weiterbildungskolleg.py`. Den Klassenunterricht trägt der Server mit der Kursart `PUK` ein, die der Katalog für WB nicht nennt. Abgänger früherer Jahre werden nicht erzeugt.
 - Hibernia (HI): Jahrgänge 01 bis 12 ohne die Semester S1–S6 des Kollegs (keine Laufbahnplanung). Stundentafel der Grundschule, ab 5 der Gesamtschule, 11 und 12 wie 10; keine berufsbildenden Fächer. Lehrämter Grundschule und Gymnasium/Gesamtschule.
 - Waldorfschulen (FW 01–10, WF 05–10): Sie melden nur den Fremdsprachenunterricht, angelegt sind Englisch und Französisch ab dem ersten Jahrgang (1–4 je 2, ab 5 je 3 Wochenstunden). FW 11–13 fehlen vorerst. Hibernia (HI) behält die volle Stundentafel.
 - Förderschule im Bereich Gymnasium (SG): Aufbau wie ein Gymnasium (05 bis Q2), Lehrkräfte etwa zu zwei Dritteln mit Lehramt Gymnasium/Gesamtschule, sonst Sonderpädagogik.

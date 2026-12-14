@@ -53,7 +53,7 @@ KURSART_ZWEITE_SPRACHE = {'GY': 'WPIGY', 'R': 'WP1FS', 'H': 'WP1FS', 'S': 'WP1FS
 KURSART_ZWEITE_SPRACHE_SONST = 'WPI'
 # Am Berufskolleg läuft der Unterricht im Klassenverband (PUK), Waldorfschulen melden nur die
 # Fremdsprachen; Kurse gibt es hier nicht
-OHNE_KURSUNTERRICHT = ('BK', 'SB', 'FW', 'WF')
+OHNE_KURSUNTERRICHT = ('BK', 'SB', 'WB', 'FW', 'WF')
 
 
 def zulaessige_kursarten(schulform: str) -> Set[str]:

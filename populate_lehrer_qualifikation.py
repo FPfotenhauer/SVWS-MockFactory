@@ -54,7 +54,7 @@ FOERDERSCHULEN = {'S', 'SR', 'KS', 'WF'}
 # Allgemeine Schulen mit Gemeinsamem Lernen haben auch Sonderpädagogen
 MIT_SONDERPAEDAGOGEN = {'G', 'H', 'R', 'GE', 'SK', 'GM', 'PS'}
 
-SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW', 'SG', 'HI'}
+SEK1 = {'H', 'R', 'SK', 'GM', 'PS', 'V', 'GE', 'GY', 'FW', 'SG', 'HI', 'WB'}
 SEK2 = {'GE', 'GY', 'FW', 'BK', 'SB', 'WB', 'SG', 'HI'}
 LEHRAEMTER_SEK2 = {'27', '35'}
 LEHRAMT_GY_GE = '27'

@@ -464,6 +464,7 @@ Das Programm generiert Klassen dynamisch:
 - **PRIMUS, Klinikschule, Volksschule, Freie Waldorfschule** (PS, KS, V, FW): 01-10; an der Waldorfschule fehlen 11-13 noch
 - **Hibernia** (HI): 01-12, ohne die Semester des Kollegs; Gliederung H01 (Berufsgrundbildung) in 07-10, H02 (Berufsausbildung) in 11-12
 - **Berufskolleg** (BK, SB): Klassen nach Bildungsgängen, siehe [Berufskolleg](#berufskolleg-bk-und-sb)
+- **Weiterbildungskolleg** (WB): Klassen nach Bildungsgängen im Semesterbetrieb, siehe [Weiterbildungskolleg](#weiterbildungskolleg-wb)
 
 **Klassennamen**:
 - Format: `{Prefix}{Jahrgang}{Suffix}` (z.B. "05a", "Fachklasse 01a")
@@ -513,6 +514,20 @@ Für Berufskolleg und Förderschule im Bereich Berufskolleg legt `--populate-cla
 5. Erstellt realistische Telefonnummern (0202-######) und E-Mail-Adressen (kita1@kita.example.com)
 6. Verhindert Duplikate durch erweiterten Namenspool (50 Namen × 3 Präfixe × 8 Suffixe = 1.200 Kombinationen)
 7. Automatisches Retry bei Duplikaten (bis zu 3 Versuche mit neuen Namen)
+
+#### Weiterbildungskolleg (WB)
+
+`--populate-classes` legt die Klassen über `weiterbildungskolleg.py` an. Jeder Schuljahresabschnitt ist ein Semester, aufgenommen wird zu jedem Semester.
+
+| Bildungsgang | Gliederung | Jahrgänge (je Semester) |
+|---|---|---|
+| Abendrealschule (`AR`) | R02 | 91, 92, R1 bis R4 |
+| Abendgymnasium (`AG`) | G02 | V1, V2, S1 bis S6 |
+| Kolleg (`KL`) | K02 | V1, V2, S1 bis S6 |
+
+- **Klassen:** Das Kürzel besteht aus Bildungsgang und Aufnahme (`AG25A` = 1. Halbjahr 2025/26, `B` = 2. Halbjahr). Die Klasse rückt mit jedem Abschnitt ein Semester weiter.
+- **Studierende:** Aufnahme zum 1. August oder 1. Februar, Alter zu Beginn 18 bis 30 Jahre, Vollbeleger.
+- **Leistungsdaten:** Stundentafeln nach den Rahmenwerten der APO-WBK. In der Qualifikationsphase hat jede Klasse dieselben Leistungskurse (AG: Deutsch und Biologie, KL: Deutsch und Englisch). Kurse und Laufbahnplanung gibt es nicht.
 
 ### Schülerdaten generieren (synthetisch)
 

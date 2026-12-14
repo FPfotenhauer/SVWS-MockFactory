@@ -247,6 +247,9 @@ def populate_classes(config) -> Tuple[int, int]:
     print(f"Schulform: {schulform}")
 
     # BK/SB: Gliederungen, Fachklassen und Klassen nach Bildungsgängen (berufskolleg.py)
+    if schulform == 'WB':
+        from weiterbildungskolleg import populate_wbk_klassen
+        return populate_wbk_klassen(config, stammdaten)
     if schulform in ['BK', 'SB']:
         from berufskolleg import populate_berufskolleg_klassen
         return populate_berufskolleg_klassen(config, stammdaten)

@@ -23,7 +23,7 @@ from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import bezugsdatum, lies_zeitraum
 from klassendaten import (
     OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt, lade_foerderschwerpunkte,
-    lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
+    bildungsgang_modul, lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
 )
 
 # Suppress SSL warnings for self-signed certificates
@@ -727,7 +727,7 @@ def populate_schueler(
             extra_target_jahrgaenge = ['01']
         elif schulform in {'GY', 'GE', 'SG'}:
             extra_target_jahrgaenge = ['05', 'EF']
-        elif schulform not in {'BK', 'SB'}:
+        elif schulform not in {'BK', 'SB', 'WB'}:
             extra_target_jahrgaenge = ['05']
         else:
             print(
@@ -789,11 +789,11 @@ def populate_schueler(
     # BK/SB: Bildungsgang je Klasse aus der Klassenhistorie (berufskolleg.py)
     bk_info: Dict[int, dict] = {}
     bk_folge: Optional[List[dict]] = None
-    if schulform in ('BK', 'SB'):
-        from berufskolleg import lade_klasseninfo, verteile_auf_klassen
-        bk_info = lade_klasseninfo()
+    modul = bildungsgang_modul(schulform)
+    if modul:
+        bk_info = modul.lade_klasseninfo()
         if classes and all(c['id'] in bk_info for c in classes):
-            bk_folge = verteile_auf_klassen(classes, bk_info, total, RAND)
+            bk_folge = modul.verteile_auf_klassen(classes, bk_info, total, RAND)
         else:
             print('ℹ️  Keine Bildungsgänge zu den Klassen in .klassen_historie_cache.json → ohne Fachklasse')
             bk_info = {}
@@ -859,7 +859,7 @@ def populate_schueler(
         wiederholt = None
         zuzug = False
         level = yeargroup_level(jahrgang_kuerzel)
-        if erstes_jahr is not None and not is_extra_student and level is not None and schulform not in ('BK', 'SB'):
+        if erstes_jahr is not None and not is_extra_student and level is not None and not modul:
             jahr, wiederholt, zuzug = vary_laufbahn(
                 level, start_yeargroup_level_for_form(schulform), aufnahme_ref_date.year, erstes_jahr)
             anmeldedatum, aufnahmedatum = date(jahr, 2, 1).isoformat(), date(jahr, 8, 1).isoformat()
@@ -869,8 +869,7 @@ def populate_schueler(
         bk_klasse = bk_info.get(id_klasse)
         bildungsgang = {'beginnBildungsgang': None, 'dauerBildungsgang': None}
         if bk_klasse:
-            from berufskolleg import schueler_daten
-            bildungsgang = schueler_daten(bk_klasse, RAND)
+            bildungsgang.update(modul.schueler_daten(bk_klasse, RAND))
             geburtsdatum = bildungsgang.pop('geburtsdatum')
             anmeldedatum = bildungsgang.pop('anmeldedatum')
             aufnahmedatum = bildungsgang.pop('aufnahmedatum')
@@ -962,10 +961,9 @@ def populate_schueler(
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")
                         elif bk_klasse:
-                            from berufskolleg import lernabschnitt_felder_bk
                             fehler = ergaenze_lernabschnitt(
                                 session, base_url, schueler_id,
-                                lernabschnitt_felder_bk(bk_klasse, id_foerderschwerpunkt))
+                                modul.lernabschnitt_felder_bk(bk_klasse, id_foerderschwerpunkt))
                             if fehler:
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Gliederung/Fachklasse: {fehler}")
