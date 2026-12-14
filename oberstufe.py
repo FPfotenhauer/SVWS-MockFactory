@@ -32,6 +32,14 @@ ANTEIL_ZWEITE_SPRACHE_GE = 0.4
 NEUE_SPRACHE = ('S0', 'Spanisch (neu einsetzend)', 'S')
 
 
+# Oberstufenfächer wie in der Vorlage eines Gymnasiums: Kürzel -> Aufgabenfeld (None: keines)
+OBERSTUFENFAECHER = {'D': '1', 'E': '1', 'F': '1', 'L': '1', 'S': '1', 'KU': '1', 'MU': '1',
+                     'EK': '2', 'GE': '2', 'SW': '2', 'PL': '2', 'PA': '2',
+                     'M': '3', 'BI': '3', 'CH': '3', 'PH': '3', 'IF': '3',
+                     'ER': None, 'KR': None, 'PP': None, 'SP': None}
+FREMDSPRACHEN = {'E', 'F', 'L', 'S'}
+
+
 def beginn_zweite_sprache(gliederung: Optional[str]) -> str:
     return '06' if gliederung == 'GY8' else '07'
 
@@ -101,6 +109,31 @@ def ensure_neue_sprache(base_url: str, session: requests.Session) -> Optional[in
     return resp.json()['id']
 
 
+def kennzeichne_oberstufenfaecher(base_url: str, session: requests.Session) -> int:
+    """
+    Manche Vorlage-Schulen (SG) bringen nur D, E und M mit; die übrigen Fächer sind dann
+    ohne Oberstufen-Kennzeichen angelegt und fehlen im Abiturjahrgang.
+
+    Returns:
+        int: Anzahl Fehler
+    """
+    resp = session.get(f'{base_url}/faecher', timeout=TIMEOUT)
+    resp.raise_for_status()
+    fehler = 0
+    for fach in resp.json():
+        kuerzel = fach['kuerzel']
+        if fach.get('istOberstufenFach') or kuerzel not in OBERSTUFENFAECHER:
+            continue
+        daten = {'istOberstufenFach': True, 'aufgabenfeld': OBERSTUFENFAECHER[kuerzel]}
+        if kuerzel in FREMDSPRACHEN:
+            daten['istFremdsprache'] = True
+        r = session.patch(f"{base_url}/faecher/{fach['id']}", json=daten, timeout=TIMEOUT)
+        if r.status_code not in (200, 204):
+            print(f'❌ Fach {kuerzel}: HTTP {r.status_code} {r.text[:150]}')
+            fehler += 1
+    return fehler
+
+
 def populate_oberstufe(config) -> Tuple[int, int]:
     """Returns: (angelegte Abiturjahrgänge, Fehler)"""
     db = config['database']
@@ -122,6 +155,7 @@ def populate_oberstufe(config) -> Tuple[int, int]:
             return 0, 0
         if ensure_neue_sprache(base_url, session) is None:
             fehler += 1
+        fehler += kennzeichne_oberstufenfaecher(base_url, session)
         jahrgaenge = {j['kuerzel']: j['id'] for j in get('jahrgaenge')}
         vorhanden = {a['jahrgang'] for a in get('gost/abiturjahrgaenge')}
         for jahrgang in OBERSTUFE:

@@ -358,7 +358,7 @@ python mockfactory.py --populate-lehrer-funktionen
 Oder kombiniert im `--full-setup` (Schritte 15 & 16).
 
 Die Qualifikationen richten sich nach der Schule:
-- Lehramt passend zur Schulform; an Förderschulen Sonderpädagogik, an Schulen mit Gemeinsamem Lernen (ab 8 Lehrkräften) einzelne Sonderpädagogen, jeweils mit zwei Fachrichtungen
+- Lehramt passend zur Schulform; an Förderschulen Sonderpädagogik (an der SG daneben überwiegend Lehramt Gymnasium/Gesamtschule), an Schulen mit Gemeinsamem Lernen (ab 8 Lehrkräften) einzelne Sonderpädagogen, jeweils mit zwei Fachrichtungen
 - je zwei Fächer der Stundentafel, verteilt nach deren Stundenanteil; jedes Fach ist mindestens einmal vertreten
 - reicht `anzahllehrer` dafür nicht, bekommen einzelne Lehrkräfte mehr Fächer (mit Warnung)
 - Lehrkräfte, die schon ein Lehramt haben, bleiben unverändert
@@ -456,8 +456,8 @@ Das Programm generiert Klassen dynamisch:
 - Verteilung auf Jahrgänge: gleichmäßig basierend auf Schulform
 
 **Schulformspezifische Jahrgänge** (aus klassenstruktur.json):
-- **Grundschule & Förderschulen Primarstufe** (G, SG, FW): 01-04
-- **Gymnasium, Gesamtschule, Hibernia** (GY, GE, HI): 05-10, EF, Q1, Q2
+- **Grundschule, Freie Waldorfschule** (G, FW): 01-04
+- **Gymnasium, Gesamtschule, Hibernia, Förderschule im Bereich Gymnasium** (GY, GE, HI, SG): 05-10, EF, Q1, Q2
   - Jahrgänge 05-10: Mehrere Parallelklassen (05a, 05b, 06a, ...)
   - **EF, Q1, Q2**: Jeweils **eine Klasse** ohne Suffix (EF, Q1, Q2) mit allen Schülern des Jahrgangs
 - **Haupt-, Real-, Sekundarschulen** (H, SK, R, SR, S, WF): 05-10
@@ -482,6 +482,7 @@ Das Programm generiert Klassen dynamisch:
 **Spezielle API-Anforderungen**:
 - Organisationsform (Halbtag) und Klassenart (Regelklasse) werden bei Klassen und Lernabschnitten gesetzt, mit der im jeweiligen Schuljahr gültigen Katalog-ID (`klassendaten.py`)
 - Schulformen H/SK/R/SR/S: `idSchulgliederung` wird weggelassen (API-Validierung)
+- Klinikschule (KS): Gliederung `AB` (allgemeinbildend), wenn die Schuldatei keine nennt
 - Schulformen BK/SB: `idSchulgliederung`, `idFachklasse` und `idBerufsbildendOrganisationsform` (`berufskolleg.py`)
 
 **Cache**: `.klassen_cache.json` enthält die Klassen des aktuellen Abschnitts, `.klassen_historie_cache.json` die Klassen aller Abschnitte (für die Klassenleitungen). Beide Dateien werden ignoriert (`.gitignore`).
@@ -565,6 +566,8 @@ Legt für jeden Schüler Leistungsdaten nach `katalogdaten/Stundentafeln.json` a
 
 Die Grundschule folgt der Stundentafel der AO-GS (Fassung ab 1.8.2025): 21, 22, 26 und 26 Wochenstunden in den Klassen 1 bis 4 einschließlich Religion. Englisch beginnt in Klasse 3, Mathematik hat durchgehend 5 Stunden.
 
+Schulformen ohne eigene Stundentafel setzen sie zusammen (`STUNDENTAFEL_AUS`): die Förderschule im Bereich Gymnasium (SG) folgt dem Gymnasium, die Klinikschule (KS) in 1 bis 4 der Grundschule und in 5 bis 10 der Hauptschule.
+
 Fächer mit gleichem ASD-Kürzel (`statistik` in der Stundentafel, z.B. Lesen, Sprachgebrauch und Rechtschreibung zu `D`) unterrichtet in einer Klasse dieselbe Lehrkraft. Ein Fach unterrichtet, wer es als Unterrichtsfach hat (`--populate-lehrer-qualifikation`); die Klassenleitung bekommt bis zu zwei ihrer Fächer. Ohne Qualifikationen werden die Lehrkräfte zufällig zugeordnet.
 
 Mit `zeitraum` bekommt jeder Schüler zusätzlich die früheren Lernabschnitte an der Schule:
@@ -583,7 +586,7 @@ Voraussetzung ist die mit `--populate-classes` erzeugte `.klassen_historie_cache
 python mockfactory.py --populate-oberstufe
 ```
 
-Im `--full-setup` enthalten, nur für GY und GE:
+Im `--full-setup` enthalten, nur für GY, GE und SG:
 
 - Abiturjahrgänge für EF, Q1 und Q2
 - Fach `S0` (Spanisch, neu einsetzend)
@@ -599,7 +602,7 @@ Blockung und Kurse stehen unter „Kursblockung der Oberstufe“.
 python mockfactory.py --populate-fachwahlen
 ```
 
-Im `--full-setup` enthalten, nur für GY und GE. Das Weiterbildungskolleg fehlt, weil es dort noch keine Laufbahnplanung gibt.
+Im `--full-setup` enthalten, nur für GY, GE und SG. Das Weiterbildungskolleg fehlt, weil es dort noch keine Laufbahnplanung gibt.
 
 - Jeder Schüler in EF, Q1 und Q2 bekommt eine Laufbahn von EF.1 bis Q2.2 mit zwei Leistungskursen und vier Abiturfächern.
 - Zweite Fremdsprache und Religion passen zu den Schülerdaten; ohne evangelische oder katholische Konfession wird Philosophie belegt.
@@ -614,7 +617,7 @@ Für vergangene Halbjahre nimmt der Server nur Fachwahlen an, wenn es dort einen
 python mockfactory.py --populate-blockung
 ```
 
-Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung sind die Fachwahlen.
+Im `--full-setup` enthalten, nur für GY, GE und SG. Voraussetzung sind die Fachwahlen.
 
 - Für jeden Abiturjahrgang werden alle Halbjahre von EF.1 bis zum laufenden Halbjahr geblockt.
 - In EF.1, Q1.1 und Q2.1 legt das Skript eine Blockung an und lässt sie vom Server rechnen (Endpunkt `rechne`). Das zweite Halbjahr wird hochgeschrieben, damit Kurse und Lehrkräfte im Schuljahr gleich bleiben.
@@ -631,7 +634,7 @@ Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung sind die Fachwahl
 python mockfactory.py --populate-noten-oberstufe
 ```
 
-Im `--full-setup` enthalten, nur für GY und GE. Voraussetzung ist die Kursblockung.
+Im `--full-setup` enthalten, nur für GY, GE und SG. Voraussetzung ist die Kursblockung.
 
 - Alle Leistungsdaten in EF, Q1 und Q2 bekommen eine Note (mit Tendenz) und Fehlstunden, auch die des laufenden Halbjahrs, wie in der Sek I.
 - Die Noten eines Schülers hängen zusammen: eigenes Leistungsniveau, Stärken und Schwächen je Fach, etwas Streuung je Halbjahr. Das Jahr vor einer Wiederholung ist deutlich schwächer.
@@ -651,7 +654,7 @@ Im `--full-setup` enthalten. Für jedes Halbjahr der Historie entstehen je Jahrg
 
   | Schulform | Jahrgänge | Fächer | Kursart |
   |---|---|---|---|
-  | GY | 9 und 10 (G8: 8 und 9) | Informatik, Sozialwissenschaften, Kunst | `WPII` |
+  | GY, SG | 9 und 10 (G8: 8 und 9) | Informatik, Sozialwissenschaften, Kunst | `WPII` |
   | GE, SK | 7 bis 10 | Arbeitslehre (Technik, Hauswirtschaft, Wirtschaft); an der GE nur ohne zweite Fremdsprache | `WPI` |
   | R | 7 bis 10 | Technik, Informatik, Sozialwissenschaften | `WP1NT`, `WP1SW` |
   | H | 7 bis 10 | Arbeitslehre | `WPU` |
@@ -663,7 +666,7 @@ Im `--full-setup` enthalten. Für jedes Halbjahr der Historie entstehen je Jahrg
   | GE, SK | Mathematik und Englisch ab 7, Deutsch ab 8, Chemie ab 9 | `E`, `G` |
   | H | Mathematik und Englisch ab 7 | `E_H`, `G_H` |
 
-- Zweite Fremdsprache (GY, GE): Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben.
+- Zweite Fremdsprache (GY, GE, SG): Die vorhandenen Leistungsdaten werden auf den Kurs umgehängt, die Noten bleiben.
 - Die Lehrkraft hat das Fach als Unterrichtsfach; sie bleibt für beide Halbjahre eines Schuljahres gleich. `--populate-lehrer-qualifikation` vergibt dafür auch die Religionsfächer.
 
 ### Stundenplan

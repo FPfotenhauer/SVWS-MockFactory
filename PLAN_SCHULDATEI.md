@@ -1,6 +1,6 @@
 # Offene Punkte: Schuldatei und neue SVWS-Endpunkte
 
-Stand: 13.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
+Stand: 14.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 ## Nächste Schritte
 
@@ -29,26 +29,30 @@ Sinnvoll vorab: die HTTP-Aufrufe (Auth, Basis-URL, Retry) in einen gemeinsamen C
 
 ## Zuletzt getestet
 
-Gesamtschule 593008, `--full-setup` mit 300 Schülern und 40 Lehrkräften am 13.12.2026: in 8 Minuten durchgelaufen. Einzige HTTP-Fehler sind die bekannten (Logos per Datenbank, `schulen/create`). Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3471 Oberstufennoten. Der Erweiterungskurs-Anteil liegt bei 46 % (Grenze 3,0), ohne Niveauwechsel. Keiner der 727 Kurse ist fachfremd besetzt oder in der Oberstufe ohne Sek-II-Befähigung. Stundenplan: 622 von 631 Stunden verplant, keine Doppelbelegung, keine Freistunden in der Sek I. UV: 195 Lerngruppen, 634 Unterrichte, davon 622 mit Lage, Raum und Lehrkraft, ebenfalls ohne Doppelbelegung.
+Gesamtschule 593008, `--full-setup` mit 300 Schülern und 40 Lehrkräften am 13.12.2026: in 8 Minuten durchgelaufen. Einzige HTTP-Fehler sind die bekannten (Logos per Datenbank, inzwischen behoben; `schulen/create`). Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3471 Oberstufennoten. Der Erweiterungskurs-Anteil liegt bei 46 % (Grenze 3,0), ohne Niveauwechsel. Keiner der 727 Kurse ist fachfremd besetzt oder in der Oberstufe ohne Sek-II-Befähigung. Stundenplan: 622 von 631 Stunden verplant, keine Doppelbelegung, keine Freistunden in der Sek I. UV: 195 Lerngruppen, 634 Unterrichte, davon 622 mit Lage, Raum und Lehrkraft, ebenfalls ohne Doppelbelegung.
 
 Grundschule 593001, `--full-setup` mit der neuen Stundentafel nach AO-GS: erfolgreich (vom Benutzer gestartet).
 
 Lauf über alle 18 Testschulen (`--alle-testschulen`, 300 Schüler, 40 Lehrkräfte, 3 Jahre) am 13.12.2026, je Schule 2,5–3,5 Minuten, GE/GY etwa 8,5:
-- Ohne Fehler: 593001 G, 593002 H, 593005 R, 593006 PS, 593007 SK, 593008 GE, 593009 FW, 593012 GY. Dazu die bekannten HTTP-Fehler (Logos, `schulen/create`).
+- Ohne Fehler: 593001 G, 593002 H, 593005 R, 593006 PS, 593007 SK, 593008 GE, 593009 FW, 593012 GY. Dazu die bekannten HTTP-Fehler (Logos, inzwischen behoben; `schulen/create`).
 - Kursarten nicht zulässig: WPI für die zweite Fremdsprache an S, SR, V und WF, PUT am BK und SB. Behoben in `kursunterricht.py`: WP1FS an R/H/S/SR, WPF an V, sonst Prüfung gegen den Katalog `ZulaessigeKursart`; BK/SB ohne Kursunterricht. Gegenprobe 593004 S und 593014 BK ohne Fehler.
 - BK 593014 und SB 593018 laufen im Komplettaufbau durch, mit Stundenplan und UV (258 bzw. 269 Unterrichte).
-- Offen: 593010 HI legt 100 von 300 Schülern nicht an („Der Jahrgang mit der ID 17 ist für die Klasse mit der ID 37 nicht zulässig“, Klassen 05a/06a). 593013 WB, 593015 KS und 593017 SG brechen beim Klassenaufbau ab (keine Klassenstruktur für WB; KS: „Schulgliederung wird von der Schulform nicht unterstützt“; SG: Jahrgänge 01–04 der Primarstufen-Gruppe fehlen).
+- Offen: 593010 HI legt 100 von 300 Schülern nicht an („Der Jahrgang mit der ID 17 ist für die Klasse mit der ID 37 nicht zulässig“, Klassen 05a/06a). 593013 WB bricht beim Klassenaufbau ab (keine Klassenstruktur).
+
+SG 593017 und KS 593015 laufen seit dem 14.12.2026 im Komplettaufbau durch. SG: wie ein Gymnasium mit Oberstufe, Belegprüfung 115 von 115 Laufbahnen ohne Fehler, 9 Blockungen ohne Kollisionen, 3483 Oberstufennoten, Stundenplan 517 von 520 Stunden. KS: Jahrgänge 01–10, Gliederung AB, Stundenplan 263 von 263 Stunden.
 
 ## Noch nicht getestet
 
 - Wahlpflichtkurse nur an Gymnasium und Gesamtschule geprüft; Realschule, Sekundar- und Hauptschule stehen aus.
 - Grund- und Erweiterungskurse nur an der Gesamtschule geprüft (593008); Sekundar- und Hauptschule stehen aus.
-- Stundenplan und Unterrichtsverteilung laufen an allen Schulformen außer WB, KS und SG durch; inhaltlich nur an GY, GE und G geprüft.
+- Stundenplan und Unterrichtsverteilung laufen an allen Schulformen außer WB durch; inhaltlich nur an GY, GE und G geprüft.
 - Ob die SVG-Logos auch im Ausdruck erscheinen.
 - Die geänderten Kursarten nur an 593004 S nachgeprüft; SR, V und WF stehen aus.
 
 ## Zu prüfende Annahmen
 
+- Förderschule im Bereich Gymnasium (SG): Aufbau wie ein Gymnasium (05 bis Q2), Lehrkräfte etwa zu zwei Dritteln mit Lehramt Gymnasium/Gesamtschule, sonst Sonderpädagogik.
+- Klinikschule (KS): Jahrgänge 01 bis 10, Gliederung allgemeinbildend, Stundentafel der Grundschule bzw. Hauptschule.
 - Berufskolleg: Standardangebot an Bildungsgängen und Fachklassen (`ANGEBOT` in `berufskolleg.py`), solange die Schuldatei keine BK-Gliederungen enthält; etwa 22 Schüler je Klasse (Teilzeitklassen der dualen Ausbildung mehr, Fachschule weniger). Alter zu Beginn des Bildungsgangs je Gliederung (`ALTER_BEI_BEGINN`), Dauer des Bildungsgangs in Halbjahren. SB-Schüler bekommen nur dann einen Förderschwerpunkt, wenn die Schuldatei einen nennt (bei 593018 nicht).
 
 - Zweite Fremdsprache: 40 % Französisch, je 30 % Latein und Spanisch.
@@ -83,7 +87,7 @@ Lauf über alle 18 Testschulen (`--alle-testschulen`, 300 Schüler, 40 Lehrkräf
 - `zwischenergebnisse/{id}/activate` legt für jeden Schüler des Jahrgangs einen Lernabschnitt an und bricht ab (404), wenn es keinen früheren gibt.
 - `init/{nr}` liefert für 593001–593018 einen 404: Der Server akzeptiert nur Art 1 (Testschulen haben Art 15), und die ausgelieferte Schuldatei enthält sie nicht. `testschule.py` initialisiert deshalb mit einer Vorlage-Schule und schreibt um. Lässt der Server Art 15 zu und wird die ausgelieferte Schuldatei aktualisiert (`./gradlew :svws-schulen:updateSchuldatei`), entfällt der Umweg.
 - `GET /schuldatei/schule/{nr}`, `/schultraeger` und `/schulaufsicht` liefern für 59er-Nummern 500, vermutlich weil nur 100000–199999 vorgesehen ist.
-- `POST /schule/logoverwaltung/logos` ist in `APISchule` doppelt belegt (ZIP-Download und Anlegen); der Server antwortet immer mit dem ZIP-Download, Anlegen schlägt mit 400 fehl. `populate_logos.py` schreibt deshalb direkt in die Tabelle `Logo`.
+- `POST /schule/logoverwaltung/logos` ist in `APISchule` doppelt belegt (ZIP-Download und Anlegen); der Server unterscheidet am `Accept`-Header, nur mit `application/json` wird angelegt.
 - `POST /schule/schulen/create` lehnt Testschulnummern (59xxxx) ab, weil Nummern dort mit 1 oder 9 beginnen müssen. Für die eigene Schule als Stammschule schreibt `populate_lehrer_abschnittsdaten.py` den Eintrag deshalb direkt in die Tabelle `K_Schule`.
 - `unterrichtsverteilung/stundentafeln/import` braucht ein Schuljahr mit beiden Halbjahren; im laufenden ersten Halbjahr geht er nicht. `unterrichtsverteilung.py` legt die Stundentafeln deshalb selbst an.
 - `unterrichtsverteilung/planungsabschnitt/{id}/kurse/import` antwortet mit 400 („Not able to deserialize“), wenn `gueltigeTempIds` mitgeschickt wird. Das Feld steht im OpenAPI-Schema, ist aber nur eine Prüfmethode.

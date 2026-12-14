@@ -2,9 +2,8 @@
 Erzeugt für alle fünf Logoarten der Logoverwaltung ein eigenes Musterlogo (SVG) aus den
 Stammdaten der Schule. Vorhandene Logos bleiben unverändert.
 
-Der Server (1.6.0) hat zwei POST-Methoden auf /schule/logoverwaltung/logos (ZIP-Download
-und Anlegen) und beantwortet jede mit dem ZIP-Download. Schlägt das Anlegen deshalb fehl,
-wird das Logo direkt in die Tabelle Logo geschrieben.
+Auf /schule/logoverwaltung/logos liegen zwei POST-Methoden (ZIP-Download und Anlegen).
+Der Server unterscheidet sie am Accept-Header: nur mit application/json wird angelegt.
 """
 
 import base64
@@ -17,8 +16,6 @@ from xml.sax.saxutils import escape
 import requests
 import urllib3
 from requests.auth import HTTPBasicAuth
-
-from testschule import _connect
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -132,18 +129,6 @@ def erzeuge_logos(stammdaten: dict) -> Dict[str, str]:
     }
 
 
-def _in_datenbank(config, logos: Dict[str, str]) -> None:
-    """Schreibt {Kennung: Base64} in die Tabelle Logo; die ID vergibt die Datenbank."""
-    verbindung = _connect(config)
-    try:
-        with verbindung.cursor() as cursor:
-            cursor.executemany('INSERT INTO Logo (kennung, logoBase64, hinzugefuegtAm) VALUES (%s, %s, CURDATE())',
-                               list(logos.items()))
-        verbindung.commit()
-    finally:
-        verbindung.close()
-
-
 def populate_logos(config) -> Tuple[int, int]:
     """Returns: (angelegte Logos, Fehler)"""
     db = config['database']
@@ -163,8 +148,7 @@ def populate_logos(config) -> Tuple[int, int]:
         print(f'❌ {exc}')
         return 0, 1
 
-    angelegt = 0
-    offen: Dict[str, str] = {}
+    angelegt = fehler = 0
     for kennung, svg in erzeuge_logos(stammdaten).items():
         if kennung in vorhanden:
             print(f'↷ {kennung}: bereits vorhanden')
@@ -173,25 +157,17 @@ def populate_logos(config) -> Tuple[int, int]:
         try:
             resp = session.post(f'{base_url}/logoverwaltung/logos',
                                 json={'kennung': kennung, 'logoBase64': 'data:image/svg+xml;base64,' + daten},
-                                timeout=TIMEOUT)
+                                headers={'Accept': 'application/json'}, timeout=TIMEOUT)
         except requests.exceptions.RequestException as exc:
             print(f'❌ {kennung}: {exc}')
-            return angelegt, 1
+            return angelegt, fehler + 1
         if resp.status_code == 201:
             angelegt += 1
             print(f'✓ {kennung}')
         else:
-            offen[kennung] = daten
-
-    if offen:
-        try:
-            _in_datenbank(config, offen)
-        except Exception as exc:  # ohne MariaDB-Zugang bleiben die Logos weg
-            print(f'❌ Logos nicht angelegt (API und Datenbank): {exc}')
-            return angelegt, len(offen)
-        angelegt += len(offen)
-        print(f"✓ direkt in die Datenbank: {', '.join(offen)}")
-    return angelegt, 0
+            fehler += 1
+            print(f'❌ {kennung}: HTTP {resp.status_code} {resp.text[:150]}')
+    return angelegt, fehler
 
 
 if __name__ == '__main__':
