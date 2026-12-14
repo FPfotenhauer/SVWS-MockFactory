@@ -1,0 +1,310 @@
+{
+  "beschreibung": "Ankreuzkompetenzen (populate_ankreuzkompetenzen.py). primarstufe: je ASD- bzw. Fachkürzel und Jahrgang 1-4; asv: Arbeits- und Sozialverhalten; sekundarstufe: wenige Beispiele.",
+  "stufen": [
+    "sicher",
+    "überwiegend sicher",
+    "teilweise sicher",
+    "noch unsicher",
+    "noch nicht"
+  ],
+  "sonstiges": "Bemerkungen",
+  "asv": {
+    "primarstufe": [
+      "Arbeitet konzentriert und ausdauernd",
+      "Erledigt Aufgaben sorgfältig und vollständig",
+      "Arbeitet zunehmend selbstständig",
+      "Beteiligt sich aktiv am Unterricht",
+      "Geht ordentlich mit den eigenen Materialien um",
+      "Hält vereinbarte Regeln ein",
+      "Geht freundlich und rücksichtsvoll mit anderen um",
+      "Arbeitet mit anderen gut zusammen",
+      "Löst Konflikte friedlich"
+    ],
+    "sekundarstufe": [
+      "Zeigt Leistungsbereitschaft",
+      "Arbeitet zuverlässig und selbstständig",
+      "Verhält sich respektvoll gegenüber anderen",
+      "Arbeitet konstruktiv im Team"
+    ]
+  },
+  "primarstufe": {
+    "LE": {
+      "1": [
+        "Kennt die Buchstaben und ihre Laute",
+        "Liest einfache Wörter und kurze Sätze",
+        "Hört beim Vorlesen aufmerksam zu"
+      ],
+      "2": [
+        "Liest kurze Texte flüssig",
+        "Beantwortet Fragen zu einem gelesenen Text",
+        "Liest geübte Texte verständlich vor"
+      ],
+      "3": [
+        "Liest altersgemäße Texte sinnentnehmend",
+        "Entnimmt Texten gezielt Informationen",
+        "Stellt ein Buch oder einen Text vor"
+      ],
+      "4": [
+        "Liest auch längere Texte flüssig und verstehend",
+        "Gibt den Inhalt von Texten mit eigenen Worten wieder",
+        "Äußert eine begründete Meinung zu Texten"
+      ]
+    },
+    "SG": {
+      "1": [
+        "Erzählt verständlich von eigenen Erlebnissen",
+        "Hält Gesprächsregeln ein",
+        "Spricht in ganzen Sätzen"
+      ],
+      "2": [
+        "Erzählt Geschichten in der richtigen Reihenfolge",
+        "Schreibt kurze eigene Texte",
+        "Erkennt Nomen, Verben und Adjektive"
+      ],
+      "3": [
+        "Verfasst Texte verständlich und gegliedert",
+        "Überarbeitet eigene Texte mit Hilfen",
+        "Bestimmt Wortarten und Satzglieder"
+      ],
+      "4": [
+        "Schreibt Texte passend zu Anlass und Leser",
+        "Überarbeitet Texte selbstständig",
+        "Verwendet Zeitformen richtig"
+      ]
+    },
+    "RS": {
+      "1": [
+        "Schreibt Wörter lautgetreu",
+        "Schreibt Buchstaben formklar",
+        "Schreibt Wörter richtig ab"
+      ],
+      "2": [
+        "Schreibt geübte Wörter richtig",
+        "Schreibt Satzanfänge und Nomen groß",
+        "Setzt Satzschlusszeichen"
+      ],
+      "3": [
+        "Wendet Rechtschreibstrategien an",
+        "Schlägt Wörter im Wörterbuch nach",
+        "Schreibt in gut lesbarer Schrift"
+      ],
+      "4": [
+        "Schreibt auch ungeübte Wörter meist richtig",
+        "Findet und berichtigt eigene Fehler",
+        "Setzt Zeichen der wörtlichen Rede"
+      ]
+    },
+    "M": {
+      "1": [
+        "Orientiert sich im Zahlenraum bis 20",
+        "Addiert und subtrahiert bis 20",
+        "Erkennt und benennt einfache Formen"
+      ],
+      "2": [
+        "Orientiert sich im Zahlenraum bis 100",
+        "Beherrscht die Aufgaben des kleinen Einmaleins",
+        "Rechnet mit Geld und Längen"
+      ],
+      "3": [
+        "Orientiert sich im Zahlenraum bis 1000",
+        "Wendet schriftliche Addition und Subtraktion an",
+        "Löst Sachaufgaben"
+      ],
+      "4": [
+        "Orientiert sich im Zahlenraum bis zur Million",
+        "Multipliziert und dividiert schriftlich",
+        "Rechnet mit Größen und wandelt sie um"
+      ]
+    },
+    "E": {
+      "1": [
+        "Versteht einfache Anweisungen auf Englisch",
+        "Singt Lieder und spricht Reime mit",
+        "Benennt erste Wörter auf Englisch"
+      ],
+      "2": [
+        "Versteht kurze Geschichten mit Bildern",
+        "Antwortet mit einzelnen Wörtern",
+        "Spricht Wörter deutlich nach"
+      ],
+      "3": [
+        "Versteht einfache Gespräche und Geschichten",
+        "Stellt sich auf Englisch vor",
+        "Liest bekannte Wörter"
+      ],
+      "4": [
+        "Führt kurze Gespräche zu vertrauten Themen",
+        "Liest kurze Texte",
+        "Schreibt Wörter und kurze Sätze nach Vorlage"
+      ]
+    },
+    "SU": {
+      "1": [
+        "Kennt Regeln für den sicheren Schulweg",
+        "Beobachtet Pflanzen und Tiere",
+        "Kennt die Jahreszeiten"
+      ],
+      "2": [
+        "Liest die Uhr und den Kalender",
+        "Führt einfache Versuche durch",
+        "Kennt Regeln für gesundes Leben"
+      ],
+      "3": [
+        "Orientiert sich auf Karten des Wohnortes",
+        "Beschreibt Versuche und ihre Ergebnisse",
+        "Kennt den Wasserkreislauf"
+      ],
+      "4": [
+        "Kennt das Bundesland Nordrhein-Westfalen",
+        "Verhält sich sicher als Radfahrerin oder Radfahrer",
+        "Stellt eigene Forschungsergebnisse vor"
+      ]
+    },
+    "KU": {
+      "1": [
+        "Malt und gestaltet mit Freude",
+        "Erprobt verschiedene Farben",
+        "Geht sorgsam mit Werkzeugen um"
+      ],
+      "2": [
+        "Setzt eigene Ideen bildnerisch um",
+        "Mischt Farben gezielt",
+        "Schneidet und klebt genau"
+      ],
+      "3": [
+        "Wendet verschiedene Techniken an",
+        "Gestaltet Flächen und Räume bewusst",
+        "Spricht über Kunstwerke"
+      ],
+      "4": [
+        "Plant und gestaltet Werke selbstständig",
+        "Wählt passende Materialien und Techniken",
+        "Begründet Gestaltungsentscheidungen"
+      ]
+    },
+    "MU": {
+      "1": [
+        "Singt Lieder mit",
+        "Bewegt sich passend zur Musik",
+        "Hört Musik aufmerksam an"
+      ],
+      "2": [
+        "Hält einen Rhythmus",
+        "Begleitet Lieder mit einfachen Instrumenten",
+        "Unterscheidet laut und leise, hoch und tief"
+      ],
+      "3": [
+        "Erkennt Instrumente am Klang",
+        "Kennt erste Notenwerte",
+        "Setzt Musik in Bewegung um"
+      ],
+      "4": [
+        "Liest einfache Noten",
+        "Gestaltet Musikstücke in der Gruppe",
+        "Beschreibt die Wirkung von Musik"
+      ]
+    },
+    "SP": {
+      "1": [
+        "Bewegt sich sicher und mit Freude",
+        "Hält Regeln in Spielen ein",
+        "Gewöhnt sich an das Wasser"
+      ],
+      "2": [
+        "Wirft, fängt und prellt Bälle",
+        "Turnt einfache Übungen an Geräten",
+        "Zeigt Ausdauer beim Laufen"
+      ],
+      "3": [
+        "Schwimmt eine Bahn sicher",
+        "Spielt fair in der Mannschaft",
+        "Verbindet Bewegungen zu Abfolgen"
+      ],
+      "4": [
+        "Schwimmt ausdauernd",
+        "Wendet Spielregeln und Taktiken an",
+        "Schätzt die eigenen Kräfte richtig ein"
+      ]
+    },
+    "ER": {
+      "1": [
+        "Hört biblischen Geschichten zu",
+        "Kennt christliche Feste",
+        "Achtet die Meinung anderer"
+      ],
+      "2": [
+        "Erzählt biblische Geschichten nach",
+        "Spricht über eigene Fragen zu Gott und der Welt",
+        "Kennt Gebete und Lieder"
+      ],
+      "3": [
+        "Kennt die Bedeutung der Taufe",
+        "Vergleicht Erfahrungen mit biblischen Geschichten",
+        "Kennt Merkmale anderer Religionen"
+      ],
+      "4": [
+        "Findet Stellen in der Bibel",
+        "Denkt über Fragen des Zusammenlebens nach",
+        "Begegnet anderen Religionen mit Respekt"
+      ]
+    },
+    "KR": {
+      "1": [
+        "Hört biblischen Geschichten zu",
+        "Kennt Feste im Kirchenjahr",
+        "Kennt das Kreuzzeichen"
+      ],
+      "2": [
+        "Erzählt biblische Geschichten nach",
+        "Kennt wichtige Gebete",
+        "Kennt den Kirchenraum"
+      ],
+      "3": [
+        "Kennt die Bedeutung der Sakramente",
+        "Deutet Zeichen und Symbole",
+        "Kennt Merkmale anderer Religionen"
+      ],
+      "4": [
+        "Findet Stellen in der Bibel",
+        "Denkt über Fragen des Zusammenlebens nach",
+        "Begegnet anderen Religionen mit Respekt"
+      ]
+    },
+    "D": {
+      "1": [
+        "Liest einfache Wörter und Sätze",
+        "Schreibt Wörter lautgetreu",
+        "Erzählt verständlich"
+      ],
+      "2": [
+        "Liest kurze Texte flüssig",
+        "Schreibt geübte Wörter richtig",
+        "Schreibt kurze eigene Texte"
+      ],
+      "3": [
+        "Liest altersgemäße Texte sinnentnehmend",
+        "Verfasst verständliche Texte",
+        "Wendet Rechtschreibstrategien an"
+      ],
+      "4": [
+        "Gibt Texte mit eigenen Worten wieder",
+        "Überarbeitet Texte selbstständig",
+        "Schreibt meist fehlerfrei"
+      ]
+    }
+  },
+  "sekundarstufe": {
+    "D": [
+      "Erschließt Sachtexte und literarische Texte",
+      "Schreibt adressatengerecht und sprachlich richtig"
+    ],
+    "M": [
+      "Wendet mathematische Verfahren sicher an",
+      "Modelliert Sachsituationen und bewertet Lösungen"
+    ],
+    "E": [
+      "Verständigt sich mündlich in Alltagssituationen",
+      "Verfasst zusammenhängende Texte auf Englisch"
+    ]
+  }
+}

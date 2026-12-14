@@ -716,6 +716,19 @@ Im `--full-setup` enthalten, nach dem Stundenplan. In der Schule entsteht die Un
 - Lerngruppen: Klassenunterricht je Klasse und Fach mit Lehrkraft. Kurse kommen per Kursimport wie im Client, jeweils mit Schülergruppe, Lehrkräften und Schienen. Die Oberstufe hat die Schienen ihrer Blockung, je Jahrgang eigene. Kurse der Sek I, die im Stundenplan gleichzeitig liegen (Religion, Wahlpflicht, E/G), bilden ein Band.
 - Unterrichte: eine Einheit je Wochenstunde mit Lage, Raum und Lehrkraft aus dem Stundenplan. Stunden, die der Stundenplan nicht unterbringen konnte, bleiben ohne Lage.
 
+### Ankreuzkompetenzen
+
+```bash
+python mockfactory.py --populate-ankreuzkompetenzen
+```
+
+Im `--full-setup` enthalten. Die Texte stehen in `katalogdaten/ankreuzkompetenzen.json`.
+
+- Stufen: „sicher“ bis „noch nicht“ (5) und ein Feld für Bemerkungen; bereits eingetragene Stufen bleiben.
+- Primarstufe (Jahrgänge 01 bis 04): 9 Kompetenzen zum Arbeits- und Sozialverhalten und für jedes Fach der Grundschule je Jahrgang 3, einschließlich evangelischer und katholischer Religionslehre.
+- Übrige Jahrgänge ohne gymnasiale Oberstufe: wenige Beispiele (Arbeits- und Sozialverhalten, Deutsch, Mathematik, Englisch).
+- Vorhandene Kompetenzen bleiben unverändert. Die Kompetenzen werden noch nicht je Schüler angekreuzt.
+
 ### Logos und Wiedervorlagen
 
 ```bash

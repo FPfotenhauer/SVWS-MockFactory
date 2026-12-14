@@ -41,6 +41,7 @@ from stundenplan import populate_stundenplan
 from unterrichtsverteilung import populate_unterrichtsverteilung
 from populate_logos import populate_logos
 from populate_wiedervorlagen import populate_wiedervorlagen
+from populate_ankreuzkompetenzen import populate_ankreuzkompetenzen
 from populate_classes import populate_classes, assign_class_leaders
 from populate_schueler import populate_schueler
 from patch_schueler_stammdaten import patch_schueler_stammdaten
@@ -362,8 +363,8 @@ def run_full_setup(config, warnungen=None):
     if failed > 0:
         warnung(warnungen, f"{failed} Fehler bei der Unterrichtsverteilung")
 
-    print("\n[26/26] Logos und Wiedervorlagen...")
-    for bezeichnung, schritt in (('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
+    print("\n[26/26] Ankreuzkompetenzen, Logos und Wiedervorlagen...")
+    for bezeichnung, schritt in (('Ankreuzkompetenzen', populate_ankreuzkompetenzen), ('Logos', populate_logos), ('Wiedervorlagen', populate_wiedervorlagen)):
         angelegt, failed = schritt(config)
         if failed > 0:
             warnung(warnungen, f"{failed} Fehler bei {bezeichnung}")
@@ -558,6 +559,11 @@ def main():
         help='Unterrichtsverteilung (App Unterrichte) aus Unterricht und Stundenplan des aktuellen Halbjahrs'
     )
     parser.add_argument(
+        '--populate-ankreuzkompetenzen',
+        action='store_true',
+        help='Ankreuzkompetenzen und Stufen aus katalogdaten/ankreuzkompetenzen.json anlegen'
+    )
+    parser.add_argument(
         '--populate-logos',
         action='store_true',
         help='Musterlogos für alle Logoarten der Schule anlegen'
@@ -725,6 +731,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_foerderschwerpunkte:
         created, failed = populate_foerderschwerpunkte(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_ankreuzkompetenzen:
+        _, failed = populate_ankreuzkompetenzen(config)
         return 0 if failed == 0 else 1
     elif args.populate_floskelgruppen:
         created, failed = populate_floskelgruppen(config)

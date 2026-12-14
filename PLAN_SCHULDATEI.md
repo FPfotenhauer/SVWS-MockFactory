@@ -6,7 +6,7 @@ Stand: 14.12.2026. Was umgesetzt ist, steht in der [README.md](README.md).
 
 1. **Klausurplanung und Abitur** (GY, GE). Zulassung und Abitur setzen eine abgeschlossene Q2.2 voraus, die es bei den erzeugten Jahrgängen noch nicht gibt.
 2. **Berufskolleg** (Block E): Gliederungen, Fachklassen, Klassen, Schüler und Lernabschnitte (mit Gliederung, Fachklasse und Organisationsform, auch die früheren) sind angelegt (`berufskolleg.py`), ebenso die Leistungsdaten (Anlage D nach den Stundentafeln des Servers, sonst eigene nach den Rahmenstundentafeln der APO-BK). Die Planung der Oberstufe entfällt am BK; das Abitur in Anlage D kommt später.
-3. **Zeugnisdruck** (Block F, alle Schulformen): Ankreuzkompetenzen anlegen und bewerten, Floskelgruppen und Floskeln erweitern und in den Lernabschnitten verwenden.
+3. **Zeugnisdruck** (Block F, alle Schulformen): Ankreuzkompetenzen je Schüler ankreuzen (angelegt sind sie), Floskelgruppen und Floskeln erweitern und in den Lernabschnitten verwenden.
 4. **Blockung verbessern:** Leistungskurse auf feste Schienen legen, damit die Q2 im Stundenplan nicht die ganze Woche füllt.
 5. **Block C erweitern** (bei Bedarf): Stundenplan und UV für frühere Halbjahre, A/B-Wochen, eine echte Planung für das Folgeschuljahr.
 
@@ -19,7 +19,7 @@ Am WBK gibt es noch keine Laufbahnplanung, sie kommt erst in den nächsten Jahre
 | C. Unterricht | Umgesetzt für das aktuelle Halbjahr ohne A/B-Wochen (`stundenplan.py`, `unterrichtsverteilung.py`); offen sind frühere Halbjahre und das Folgeschuljahr | `stundenplan/...`, `unterrichtsverteilung/...`, `lehrer/unterrichtsdaten/{abschnitt}/unterricht/create` |
 | D. Oberstufe | Klausurplanung, Abitur | `gost/klausuren/...`, `gost/abiturjahrgang/{abiturjahr}/...` |
 | E. Schulformen | BK/SB: Abitur Anlage D (Abiturfächer 3/4, Prüfungen) | `fachklassen/create`, `schule/schulgliederungen/create` |
-| F. Zeugnisdruck | Alle Schulformen: Ankreuzkompetenzen je Fach und Jahrgang anlegen und je Schüler ankreuzen. Floskelgruppen und Floskeln: der Grundbestand (11 Gruppen, 47 Floskeln) ist angelegt; offen sind Floskeln je Schulform, Fach und Jahrgang und ihre Verwendung in den Bemerkungen der Lernabschnitte (Arbeits- und Sozialverhalten, Zeugnisbemerkungen, Lernentwicklung). | `schule/ankreuzkompetenzen/...`, `enm/ankreuzkompetenz`, `schule/floskelgruppen/...`, `schule/floskeln/...` |
+| F. Zeugnisdruck | Alle Schulformen: Ankreuzkompetenzen sind angelegt, offen ist das Ankreuzen je Schüler. Floskelgruppen und Floskeln: der Grundbestand (11 Gruppen, 47 Floskeln) ist angelegt; offen sind Floskeln je Schulform, Fach und Jahrgang und ihre Verwendung in den Bemerkungen der Lernabschnitte (Arbeits- und Sozialverhalten, Zeugnisbemerkungen, Lernentwicklung). | `schule/ankreuzkompetenzen/...`, `enm/ankreuzkompetenz`, `schule/floskelgruppen/...`, `schule/floskeln/...` |
 
 Die übrigen Blöcke und Block C für das aktuelle Halbjahr sind abgeschlossen. Schulwechsel und Zusatzerhebungen werden erstmal nicht benötigt.
 
