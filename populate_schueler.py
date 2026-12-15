@@ -21,6 +21,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 from zeitraum import bezugsdatum, lies_zeitraum
+from pruefungsordnung import lade_katalog
 from klassendaten import (
     OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt, lade_foerderschwerpunkte,
     bildungsgang_modul, lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
@@ -705,6 +706,12 @@ def populate_schueler(
         except requests.exceptions.RequestException as e:
             print(f"⚠️  Förderschwerpunkte konnten nicht geladen werden: {e}")
 
+    katalog = []
+    try:
+        katalog = lade_katalog(session, base_url)
+    except requests.exceptions.RequestException as e:
+        print(f"⚠️  Prüfungsordnungen konnten nicht geladen werden: {e}")
+
     today = bezugsdatum(config)
     aufnahme_ref_date = current_schoolyear_start(today)
     zeitraum = lies_zeitraum(config)
@@ -956,7 +963,7 @@ def populate_schueler(
                             fehler = ergaenze_lernabschnitt(
                                 session, base_url, schueler_id,
                                 lernabschnitt_felder(aufnahme_ref_date.year, profil, id_foerderschwerpunkt,
-                                                     jahrgang_kuerzel))
+                                                     jahrgang_kuerzel, katalog, klasse))
                             if fehler:
                                 failed += 1
                                 print(f"  {vorname} {nachname}: ❌ Organisationsform/Klassenart: {fehler}")

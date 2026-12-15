@@ -28,6 +28,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
+from pruefungsordnung import lade_katalog
 from klassendaten import OHNE_ALLGEMEINBILDENDE_FORM, bildungsgang_modul, lernabschnitt_felder, schulprofil
 from oberstufe import (
     SCHULFORMEN, ZWEITE_SPRACHEN, beginn_zweite_sprache, mit_zweiter_sprache, zweite_sprache)
@@ -546,6 +547,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
             schulform = stammdaten.get('schulform') or stammdaten.get('schulformKuerzel') or 'GY'
             print(f'  Schulform: {schulform}, Schuljahresabschnitt: {id_schuljahresabschnitt}')
             profil = schulprofil(stammdaten)
+            katalog = lade_katalog(s, base_url, REQUEST_TIMEOUT)
 
             # Stundentafel wählen
             stundentafeln = _load_stundentafeln()
@@ -634,7 +636,7 @@ def populate_schueler_leistungsdaten(config) -> Tuple[int, int, int]:
         """Organisationsform usw. für einen neuen Lernabschnitt; BK/SB aus dem Bildungsgang der Klasse."""
         if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
             return lernabschnitt_felder(schuljahr, profil, schueler.get('idFoerderschwerpunkt'),
-                                        jahrgang_map.get(klasse.get('idJahrgang')))
+                                        jahrgang_map.get(klasse.get('idJahrgang')), katalog, klasse)
         if klasse.get('bildungsgang'):
             return modul.lernabschnitt_felder_bk(klasse, schueler.get('idFoerderschwerpunkt'))
         return None

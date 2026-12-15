@@ -736,6 +736,22 @@ Lernabschnitte an Schulen mit Primarbereich (G, PS, V, S, KS, FW, HI, WF):
 - Liegt kein Abschnitt in 01 oder 02 an der Schule (Zuzug, kurze Historie), gilt E2, bei etwa 5 % E3.
 - Ab Jahrgang 05 steht der Wert beim Schulbesuch. Er stammt aus der Grundschule und bleibt unverändert (E2, bei etwa 5 % E3).
 
+### Prüfungsordnung
+
+```bash
+python mockfactory.py --populate-pruefungsordnung
+```
+
+Im `--full-setup` enthalten, nach den EP-Jahren. Setzt `pruefungsordnung` in den Klassen und `pruefungsOrdnung` in allen Lernabschnitten, jeweils das Kürzel (`PO_Krz`) aus dem Schild-Katalog `GET schild3/pruefungsordnungen`. Der Server prüft Schulform, Gliederung und Jahrgang und schreibt die Ordnung der Klasse in die Lernabschnitte ihrer Schüler.
+
+- Auswahl: Schulform, Gliederung des Lernabschnitts (`***` ohne Eintrag) und Jahrgang müssen im Katalog zugelassen sein. Bei mehreren Treffern gilt die jüngste Fassung, die im Schuljahr schon in Kraft ist (z. B. `APO-SI20` ab 2020/21 an PS, GE und SK, sonst `APO-SI05`), bei gleicher Fassung das kürzeste Kürzel.
+- Förderschüler (`hatAOSF`) bekommen die AOSF-Ordnung, alle anderen nie.
+- Jahrgang 10 an H, V und S: Typ `10A`/`10B` je ganzer Klasse abwechselnd, bei ungerader Zahl mehr `10A`.
+- FW, WF, HI und KS haben im Katalog keine Einträge und bleiben leer.
+- Neue Schüler (`--populate-schueler`, Abgänger, Leistungsdaten früherer Abschnitte) bekommen die Prüfungsordnung schon beim Anlegen des Lernabschnitts (`klassendaten.lernabschnitt_felder`, Auswahl in `pruefungsordnung.py`). Der Typ 10A/10B folgt dort dem Klassenbuchstaben (a, c: 10A; b: 10B).
+- Der Server lässt ein einmal gesetztes Feld nicht wieder leeren (HTTP 400).
+- Die Lernabschnitte werden über `PATCH schueler/lernabschnittsdaten` in Blöcken zu 200 gesetzt, bei einem Fehler einzeln.
+
 ### Ankreuzkompetenzen
 
 ```bash

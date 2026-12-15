@@ -17232,6 +17232,9 @@
               }
             }
           },
+          "400" : {
+            "description" : "Die Daten des Kindergartens sind fehlerhaft."
+          },
           "403" : {
             "description" : "Der SVWS-Benutzer hat keine Rechte, um einen Kindergarten anzulegen."
           },
@@ -17972,11 +17975,11 @@
               }
             }
           },
+          "400" : {
+            "description" : "Die Liste der IDs ist null oder enthält null-Werte."
+          },
           "403" : {
             "description" : "Der SVWS-Benutzer hat keine Rechte, um einen Katalog zu bearbeiten."
-          },
-          "404" : {
-            "description" : "Kindergärten nicht vorhanden"
           },
           "500" : {
             "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
@@ -18449,8 +18452,8 @@
           "403" : {
             "description" : "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen."
           },
-          "404" : {
-            "description" : "Keine Katalog-Einträge gefunden"
+          "500" : {
+            "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
           }
         }
       }
@@ -19004,7 +19007,14 @@
         },
         "responses" : {
           "200" : {
-            "description" : "Der Patch wurde erfolgreich in die Kindergarten-Daten integriert."
+            "description" : "Der Patch wurde erfolgreich in die Kindergarten-Daten integriert.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Kindergarten"
+                }
+              }
+            }
           },
           "400" : {
             "description" : "Der Patch ist fehlerhaft aufgebaut."
@@ -19014,9 +19024,6 @@
           },
           "404" : {
             "description" : "Kein Kindergarten mit der angegebenen ID gefunden"
-          },
-          "409" : {
-            "description" : "Der Patch ist fehlerhaft, da zumindest eine Rahmenbedingung für einen Wert nicht erfüllt wurde (z.B. eine negative ID)"
           },
           "500" : {
             "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
@@ -19452,7 +19459,7 @@
       "patch" : {
         "tags" : [ "Server" ],
         "summary" : "Passt die Daten der Klasse mit der angebenen ID an.",
-        "description" : "Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klasse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.",
+        "description" : "Passt die Daten der Klasse mit der angebenen ID an und gibt die geänderten Daten zurück. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die aktuellen Lernabschnitte der Schüler der Klasse übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.",
         "operationId" : "patchKlasse",
         "parameters" : [ {
           "name" : "schema",
@@ -19706,7 +19713,7 @@
       "patch" : {
         "tags" : [ "Server" ],
         "summary" : "Passt die Daten mehrerer Klassen an.",
-        "description" : "Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform und Reformpädagogik werden auch in die aktuellen Lernabschnitte der Schüler der Klassen übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.",
+        "description" : "Passt die Daten der Klassen mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Geänderte Werte für Jahrgang, Schulgliederung, Fachklasse, Klassenart, Organisationsform, Reformpädagogik und Prüfungsordnung werden auch in die aktuellen Lernabschnitte der Schüler der Klassen übernommen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Klassendaten besitzt.",
         "operationId" : "patchKlassen",
         "parameters" : [ {
           "name" : "schema",
@@ -27523,6 +27530,62 @@
             "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
           }
         }
+      },
+      "patch" : {
+        "tags" : [ "Server" ],
+        "summary" : "Passt mehrere Schülerlernabschnittsdaten an.",
+        "description" : "Passt die Schülerlernabschnittsdaten mit den angegebenen IDs an. Ist ein Patch ungültig, so wird kein Patch ausgeführt. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ändern von Schülerlernabschnittsdaten besitzt.",
+        "operationId" : "patchSchuelerLernabschnittsdatenMultiple",
+        "parameters" : [ {
+          "name" : "schema",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "nullable" : true
+          }
+        } ],
+        "requestBody" : {
+          "description" : "Die Patches für die Schülerlernabschnittsdaten",
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "$ref" : "#/components/schemas/SchuelerLernabschnittsdaten"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "Die Patches wurden erfolgreich integriert. Die Antwort enthält die geänderten Schülerlernabschnittsdaten.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SchuelerLernabschnittsdaten"
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Ein Patch ist fehlerhaft aufgebaut."
+          },
+          "403" : {
+            "description" : "Der SVWS-Benutzer hat keine Rechte, um die Daten zu ändern."
+          },
+          "404" : {
+            "description" : "Kein Eintrag zu einer der angegebenen IDs gefunden"
+          },
+          "500" : {
+            "description" : "Unspezifizierter Fehler (z.B. beim Datenbankzugriff)"
+          }
+        }
       }
     },
     "/db/{schema}/schueler/fahrschuelerarten/delete/multiple" : {
@@ -30707,7 +30770,7 @@
       "get" : {
         "tags" : [ "Server" ],
         "summary" : "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht einer Schule zurück.",
-        "description" : "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.",
+        "description" : "Gibt die Organisationseinheit der zuständigen Bezirksregierung als obere Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.",
         "operationId" : "getSchuldateiBezirksregierung",
         "parameters" : [ {
           "name" : "schema",
@@ -30722,7 +30785,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
-            "pattern" : "1\\d{5}",
+            "pattern" : "\\d{6}",
             "type" : "string",
             "nullable" : true
           }
@@ -30737,6 +30800,9 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule)."
           },
           "404" : {
             "description" : "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden."
@@ -30914,7 +30980,7 @@
       "get" : {
         "tags" : [ "Server" ],
         "summary" : "Gibt die Organisationseinheit der zuständigen Schulaufsicht einer Schule zurück.",
-        "description" : "Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.",
+        "description" : "Gibt die Organisationseinheit der zuständigen Schulaufsicht der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.",
         "operationId" : "getSchuldateiSchulaufsicht",
         "parameters" : [ {
           "name" : "schema",
@@ -30929,7 +30995,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
-            "pattern" : "1\\d{5}",
+            "pattern" : "\\d{6}",
             "type" : "string",
             "nullable" : true
           }
@@ -30945,6 +31011,9 @@
               }
             }
           },
+          "400" : {
+            "description" : "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule)."
+          },
           "404" : {
             "description" : "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden."
           }
@@ -30955,7 +31024,7 @@
       "get" : {
         "tags" : [ "Server" ],
         "summary" : "Gibt die Organisationseinheit einer Schule aus der Schuldatei zurück.",
-        "description" : "Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.",
+        "description" : "Gibt die Organisationseinheit der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt. Es wird nur diese Organisationseinheit gelesen, nicht die gesamte Schuldatei.",
         "operationId" : "getSchuldateiSchule",
         "parameters" : [ {
           "name" : "schema",
@@ -30970,7 +31039,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
-            "pattern" : "1\\d{5}",
+            "pattern" : "\\d{6}",
             "type" : "string",
             "nullable" : true
           }
@@ -30986,6 +31055,9 @@
               }
             }
           },
+          "400" : {
+            "description" : "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule)."
+          },
           "404" : {
             "description" : "Die Schule ist in der Schuldatei nicht vorhanden."
           }
@@ -30996,7 +31068,7 @@
       "get" : {
         "tags" : [ "Server" ],
         "summary" : "Gibt die Organisationseinheit des Schulträgers einer Schule zurück.",
-        "description" : "Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999) aus der Schuldatei zurück, welche für die Schule gilt.",
+        "description" : "Gibt die Organisationseinheit des Schulträgers der Schule mit der angegebenen Schulnummer (100000 bis 199999 oder SVWS-Testschule) aus der Schuldatei zurück, welche für die Schule gilt.",
         "operationId" : "getSchuldateiSchultraeger",
         "parameters" : [ {
           "name" : "schema",
@@ -31011,7 +31083,7 @@
           "in" : "path",
           "required" : true,
           "schema" : {
-            "pattern" : "1\\d{5}",
+            "pattern" : "\\d{6}",
             "type" : "string",
             "nullable" : true
           }
@@ -31026,6 +31098,9 @@
                 }
               }
             }
+          },
+          "400" : {
+            "description" : "Die Schulnummer gehört nicht zum Bereich der Schulen (100000 bis 199999 oder SVWS-Testschule)."
           },
           "404" : {
             "description" : "Die Schule oder die Organisationseinheit ist in der Schuldatei nicht vorhanden."
@@ -35573,44 +35648,6 @@
           },
           "404" : {
             "description" : "Keine Pausenzeit-Einträge gefunden."
-          }
-        }
-      }
-    },
-    "/db/{schema}/schule/allgemein/pruefungsordnungen" : {
-      "get" : {
-        "tags" : [ "Server" ],
-        "summary" : "Gibt den Katalog der Ausbildungs- und Prüfungsordnungen zurück.",
-        "description" : "Erstellt eine Liste aller in dem Katalog vorhanden Ausbildungs- und Prüfungsordnungen. Dabei wird geprüft, ob der SVWS-Benutzer die notwendige Berechtigung zum Ansehen von Katalogen besitzt.",
-        "operationId" : "getPruefungsordnungen",
-        "parameters" : [ {
-          "name" : "schema",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "nullable" : true
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Eine Liste von Katalog-Einträgen",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/PruefungsordnungKatalogEintrag"
-                  }
-                }
-              }
-            }
-          },
-          "403" : {
-            "description" : "Der SVWS-Benutzer hat keine Rechte, um Katalog-Einträge anzusehen."
-          },
-          "404" : {
-            "description" : "Keine Katalog-Einträge gefunden"
           }
         }
       }
@@ -58450,16 +58487,16 @@
             },
             "nullable" : true
           },
-          "preamble" : {
-            "type" : "string",
-            "nullable" : true
-          },
           "parts" : {
             "type" : "array",
             "nullable" : true,
             "items" : {
               "$ref" : "#/components/schemas/InputPart"
             }
+          },
+          "preamble" : {
+            "type" : "string",
+            "nullable" : true
           }
         }
       },
@@ -61841,6 +61878,96 @@
         "description" : "ein Eintrag in dem Katalog der schulspezifischen Kindergärten.",
         "nullable" : true
       },
+      "KindergartenCreateRequest" : {
+        "required" : [ "bezeichnung", "istSichtbar" ],
+        "type" : "object",
+        "properties" : {
+          "bezeichnung" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die Bezeichnung des Kindergartens",
+            "nullable" : true,
+            "example" : "Kita Sonnenschein"
+          },
+          "bemerkung" : {
+            "maxLength" : 50,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die Bemerkung zum Kindergarten",
+            "nullable" : true,
+            "example" : "Ist geschlossen"
+          },
+          "tel" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die Telefonnummer des Kindergartens",
+            "nullable" : true,
+            "example" : "00007-4711"
+          },
+          "email" : {
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die E-Mail-Adresse des Kindergartens",
+            "nullable" : true,
+            "example" : "kita@sonnenschein.de"
+          },
+          "strassenname" : {
+            "maxLength" : 55,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Der Straßenname des Kindergartens",
+            "nullable" : true,
+            "example" : "Musterweg"
+          },
+          "hausNr" : {
+            "maxLength" : 10,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die Hausnummer des Kindergartens",
+            "nullable" : true,
+            "example" : "12"
+          },
+          "hausNrZusatz" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Der Hausnummerzusatz des Kindergartens",
+            "nullable" : true,
+            "example" : "a-d"
+          },
+          "plz" : {
+            "maxLength" : 10,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Die PLZ des Kindergartens",
+            "nullable" : true,
+            "example" : "42287"
+          },
+          "ort" : {
+            "maxLength" : 30,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "Der Ort des Kindergartens",
+            "nullable" : true,
+            "example" : "Düsseldorf"
+          },
+          "sortierung" : {
+            "type" : "integer",
+            "description" : "Gibt die Position in der Sortierreihenfolge für die Katalog-Einträge an",
+            "format" : "int32",
+            "nullable" : true,
+            "example" : 1
+          },
+          "istSichtbar" : {
+            "type" : "boolean",
+            "description" : "Gibt an, ob der Eintrag in der Anwendung sichtbar sein soll oder nicht. Standard, wenn nicht angegeben: true.",
+            "example" : true
+          }
+        }
+      },
       "Merkmal" : {
         "type" : "object",
         "properties" : {
@@ -62333,6 +62460,44 @@
           }
         }
       },
+      "KindergartenPatchRequest" : {
+        "type" : "object",
+        "properties" : {
+          "bezeichnung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "bemerkung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "tel" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "email" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "strassenname" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "hausNr" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "hausNrZusatz" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "plz" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "ort" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "sortierung" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "istSichtbar" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          }
+        }
+      },
       "MerkmalPatchRequest" : {
         "required" : [ "bezeichnung", "kuerzel" ],
         "type" : "object",
@@ -62688,6 +62853,14 @@
             "nullable" : true,
             "example" : 100
           },
+          "pruefungsordnung" : {
+            "maxLength" : 20,
+            "minLength" : 0,
+            "type" : "string",
+            "description" : "das Kürzel der Prüfungsordnung",
+            "nullable" : true,
+            "example" : "GE/APO-SI20/5-10"
+          },
           "noteneingabeGesperrt" : {
             "type" : "boolean",
             "description" : "gibt an, ob die Noteneingabe gesperrt ist",
@@ -62939,6 +63112,9 @@
           "idFachklasse" : {
             "$ref" : "#/components/schemas/JsonNullableLong"
           },
+          "pruefungsordnung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
           "noteneingabeGesperrt" : {
             "$ref" : "#/components/schemas/JsonNullableBoolean"
           },
@@ -63004,6 +63180,9 @@
           },
           "idFachklasse" : {
             "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "pruefungsordnung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
           },
           "noteneingabeGesperrt" : {
             "$ref" : "#/components/schemas/JsonNullableBoolean"
@@ -69146,8 +69325,7 @@
             "nullable" : true
           }
         },
-        "description" : "Die allgemeinen textuellen Bemerkungen zu dem Lernabschnitt eines Schülers.",
-        "nullable" : true
+        "description" : "Die allgemeinen textuellen Bemerkungen zu dem Lernabschnitt eines Schülers."
       },
       "SchuelerLernabschnittNachpruefung" : {
         "required" : [ "grund" ],
@@ -70686,6 +70864,133 @@
             "$ref" : "#/components/schemas/JsonNullableString"
           }
         }
+      },
+      "SchuelerLernabschnittsdatenBatchPatchRequest" : {
+        "required" : [ "id" ],
+        "type" : "object",
+        "properties" : {
+          "datumAnfang" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "datumEnde" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "datumKonferenz" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "datumZeugnis" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "istGewertet" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "istWiederholung" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "pruefungsOrdnung" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "klassenID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "tutorID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "folgeklassenID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idSchulgliederung" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "jahrgangID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idEpJahre" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "fachklasseID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "schwerpunktID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idOrganisationsform" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idKlassenart" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "idBetreuung" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "fehlstundenGesamt" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "fehlstundenUnentschuldigt" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "fehlstundenGrenzwert" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "hatSchwerbehinderungsNachweis" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "hatAOSF" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "hatAutismus" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "hatZieldifferentenUnterricht" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "foerderschwerpunkt1ID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "foerderschwerpunkt2ID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "sonderpaedagogeID" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "bilingualerZweig" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "istFachpraktischerAnteilAusreichend" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "idVersetzungsvermerk" : {
+            "$ref" : "#/components/schemas/JsonNullableLong"
+          },
+          "noteDurchschnitt" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "noteLernbereichGSbzwAL" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "noteLernbereichNW" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "abschlussart" : {
+            "$ref" : "#/components/schemas/JsonNullableInteger"
+          },
+          "istAbschlussPrognose" : {
+            "$ref" : "#/components/schemas/JsonNullableBoolean"
+          },
+          "textErgebnisPruefungsalgorithmus" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "zeugnisart" : {
+            "$ref" : "#/components/schemas/JsonNullableString"
+          },
+          "id" : {
+            "type" : "integer",
+            "description" : "die ID des Lernabschnitts",
+            "format" : "int64",
+            "example" : 4711
+          }
+        },
+        "description" : "Die Patch-Daten für einen von mehreren Schülerlernabschnitten."
       },
       "SchuelerLernplattformPatchRequest" : {
         "type" : "object",
@@ -74655,71 +74960,6 @@
         "description" : "ein Eintrag in dem Katalog der Nationalitäten.",
         "nullable" : true
       },
-      "PruefungsordnungKatalogEintrag" : {
-        "required" : [ "bezeichnung", "gvNr", "gvSeiten", "kuerzel", "link" ],
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "description" : "die ID des Eintrags",
-            "format" : "int64",
-            "example" : 4711
-          },
-          "kuerzel" : {
-            "type" : "string",
-            "description" : "das Kürzel der Verordnung",
-            "example" : "APO-GOSt"
-          },
-          "kuerzelSchild" : {
-            "type" : "string",
-            "description" : "das Kürzel der Ausbildungs und/oder Prüfungsordnung, wie es in Schild NRW verwendet wird",
-            "nullable" : true,
-            "example" : "APO-GOSt(B)10"
-          },
-          "bezeichnung" : {
-            "type" : "string",
-            "description" : "die Bezeichnung der Verordnung",
-            "example" : "Verordnung über den Bildungsgang und die Abiturprüfung in der gymnasialen Oberstufe (APO-GOSt)"
-          },
-          "gvJahr" : {
-            "type" : "integer",
-            "description" : "Gesetz- und Verordnungsblatt: Das Jahr in dem die Verordnung veröffentlich wurde",
-            "format" : "int32",
-            "nullable" : true,
-            "example" : 1998
-          },
-          "gvNr" : {
-            "type" : "string",
-            "description" : "Gesetz- und Verordnungsblatt: Die Nummer im Jahr der Veröffentlichung",
-            "example" : "43"
-          },
-          "gvSeiten" : {
-            "type" : "string",
-            "description" : "Gesetz- und Verordnungsblatt: ggf. die Seitennummer im Jahr der Veröffentlichung",
-            "example" : "593-608"
-          },
-          "link" : {
-            "type" : "string",
-            "description" : "ggf. ein Link zu einer Version der Verordnung",
-            "example" : "https://bass.schul-welt.de/9607.htm"
-          },
-          "gueltigVon" : {
-            "type" : "integer",
-            "description" : "gibt an, in welchem Schuljahr die Verordnung einführt wurde. Ist kein Schuljahr bekannt, so ist null gesetzt",
-            "format" : "int32",
-            "nullable" : true,
-            "example" : 1999
-          },
-          "gueltigBis" : {
-            "type" : "integer",
-            "description" : "gibt an, bis zu welchem Schuljahr die Verordnung gültig ist. Ist kein Schuljahr bekannt, so ist null gesetzt",
-            "format" : "int32",
-            "nullable" : true
-          }
-        },
-        "description" : "ein Eintrag in dem Katalog der Ausbildungs- und/oder Prüfungsordnungen.",
-        "nullable" : true
-      },
       "SchuelerVermerkartZusammenfassung" : {
         "required" : [ "nachname", "vorname" ],
         "type" : "object",
@@ -75873,6 +76113,13 @@
             "description" : "das Kürzel für die Parallelität der Klasse innerhalb des Jahrgangs (A-Z)",
             "nullable" : true,
             "example" : "B"
+          },
+          "idSchulgliederung" : {
+            "type" : "integer",
+            "description" : "die Id der Schulgliederung der Klasse oder null, wenn für die Schulform keine Schulgliederung bestimmt werden kann",
+            "format" : "int64",
+            "nullable" : true,
+            "example" : 60003000
           },
           "sortierung" : {
             "type" : "integer",

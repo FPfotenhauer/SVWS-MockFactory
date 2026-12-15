@@ -54,6 +54,7 @@ from patch_schueler__company import patch_schueler_company
 from populate_schueler_leistungsdaten import populate_schueler_leistungsdaten
 from populate_abgaenger import populate_abgaenger
 from populate_ep_jahre import populate_ep_jahre
+from populate_pruefungsordnung import populate_pruefungsordnung
 
 
 def warnung(warnungen, text):
@@ -335,6 +336,13 @@ def run_full_setup(config, warnungen=None):
         warnung(warnungen, f"{failed} Fehler bei den EP-Jahren")
     else:
         print(f"✓ {angelegt} EP-Jahre eingetragen")
+
+    print("\n[26/26] Prüfungsordnungen...")
+    gesetzt, failed = populate_pruefungsordnung(config)
+    if failed > 0:
+        warnung(warnungen, f"{failed} Fehler bei den Prüfungsordnungen")
+    else:
+        print(f"✓ {gesetzt} Lernabschnitte mit Prüfungsordnung")
 
     print("\n[26/26] Grundlagen der Oberstufe...")
     angelegt, failed = populate_oberstufe(config)
@@ -642,6 +650,11 @@ def main():
         help='Set EP-Jahre (Schuleingangsphase) in Lernabschnitte at schools with primary grades'
     )
     parser.add_argument(
+        '--populate-pruefungsordnung',
+        action='store_true',
+        help='Set the Prüfungsordnung in Klassen and Lernabschnitte from the Schild catalog'
+    )
+    parser.add_argument(
         '--full-setup',
         action='store_true',
         help='Complete setup with all catalogs: create schema, initialize database, and populate all catalogs'
@@ -861,6 +874,9 @@ def main():
         return 0 if failed == 0 else 1
     elif args.populate_ep_jahre:
         _, failed = populate_ep_jahre(config)
+        return 0 if failed == 0 else 1
+    elif args.populate_pruefungsordnung:
+        _, failed = populate_pruefungsordnung(config)
         return 0 if failed == 0 else 1
     elif args.full_setup:
         return run_full_setup(config)

@@ -14,6 +14,7 @@ from typing import Dict, NamedTuple, Optional, Tuple
 
 import requests
 
+from pruefungsordnung import OHNE_KATALOG, STANDARD, variante, waehle
 from schuldatei import MERKMAL_GANZTAGSBETRIEB, current, finde
 
 REQUEST_TIMEOUT = 20
@@ -135,7 +136,9 @@ def waehle_foerderschwerpunkt(profil: Schulprofil, ids: Dict[str, int], rand: ra
 
 
 def lernabschnitt_felder(schuljahr: int, profil: Schulprofil, id_foerderschwerpunkt: Optional[int] = None,
-                         jahrgang: Optional[str] = None) -> dict:
+                         jahrgang: Optional[str] = None, katalog: Optional[list] = None,
+                         klasse: Optional[dict] = None) -> dict:
+    """Felder eines neuen Lernabschnitts; mit dem Katalog der Prüfungsordnungen auch diese."""
     felder = {
         'idOrganisationsform': id_organisationsform(schuljahr, profil),
         'idKlassenart': id_klassenart(schuljahr),
@@ -146,6 +149,13 @@ def lernabschnitt_felder(schuljahr: int, profil: Schulprofil, id_foerderschwerpu
     if id_foerderschwerpunkt is not None:
         felder['foerderschwerpunkt1ID'] = id_foerderschwerpunkt
         felder['hatAOSF'] = True
+    if katalog and jahrgang and profil.schulform not in OHNE_KATALOG:
+        schluessel = GLIEDERUNG_JE_JAHRGANG.get(profil.schulform, {}).get(jahrgang, profil.gliederung or STANDARD)
+        klasse = klasse or {}
+        po = waehle(katalog, profil.schulform, schluessel, jahrgang, schuljahr,
+                    id_foerderschwerpunkt is not None, variante(klasse.get('kuerzel'), klasse.get('id', 0)))
+        if po:
+            felder['pruefungsOrdnung'] = po
     return felder
 
 

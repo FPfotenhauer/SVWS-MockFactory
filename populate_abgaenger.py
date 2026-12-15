@@ -16,6 +16,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 from urllib3.exceptions import InsecureRequestWarning
 
+from pruefungsordnung import lade_katalog
 from klassendaten import (
     OHNE_ALLGEMEINBILDENDE_FORM, ergaenze_lernabschnitt, lade_foerderschwerpunkte,
     lernabschnitt_felder, schulprofil, waehle_foerderschwerpunkt,
@@ -119,6 +120,12 @@ def populate_abgaenger(config) -> Tuple[int, int]:
         except requests.exceptions.RequestException as exc:
             print(f'⚠️  Förderschwerpunkte konnten nicht geladen werden: {exc}')
 
+    katalog = []
+    try:
+        katalog = lade_katalog(session, base_url)
+    except requests.exceptions.RequestException as exc:
+        print(f"⚠️  Prüfungsordnungen konnten nicht geladen werden: {exc}")
+
     created = 0
     failed = 0
     neue: List[dict] = []
@@ -170,7 +177,7 @@ def populate_abgaenger(config) -> Tuple[int, int]:
                 schueler_id = resp.json()['id']
                 if schulform not in OHNE_ALLGEMEINBILDENDE_FORM:
                     fehler = ergaenze_lernabschnitt(
-                        session, base_url, schueler_id, lernabschnitt_felder(jahr, profil, id_foerderschwerpunkt, kuerzel_jg))
+                        session, base_url, schueler_id, lernabschnitt_felder(jahr, profil, id_foerderschwerpunkt, kuerzel_jg, katalog, klasse))
                     if fehler:
                         failed += 1
                         print(f"  {vorname} {daten['nachname']}: ❌ Organisationsform/Klassenart: {fehler}")
