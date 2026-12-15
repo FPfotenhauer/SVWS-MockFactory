@@ -108,7 +108,8 @@ def _gliederungen() -> list:
 
 def id_schulgliederung(schuljahr: int, profil: Schulprofil, jahrgang: Optional[str] = None) -> Optional[int]:
     """Die im Schuljahr gültige ID der Gliederung der Schule, sonst None."""
-    schluessel = GLIEDERUNG_JE_JAHRGANG.get(profil.schulform, {}).get(jahrgang, profil.gliederung)
+    # Ohne besondere Gliederung gilt die Standardgliederung der Schulform (***, ID 0)
+    schluessel = GLIEDERUNG_JE_JAHRGANG.get(profil.schulform, {}).get(jahrgang, profil.gliederung or '***')
     for h in _gliederungen():
         if (h['schluessel'] == schluessel and profil.schulform in h['schulformen']
                 and (h['gueltigVon'] or 0) <= schuljahr <= (h['gueltigBis'] or 9999)):
