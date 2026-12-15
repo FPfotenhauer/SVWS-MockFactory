@@ -123,7 +123,7 @@ def _request(
 # ---------------------------------------------------------------------------
 
 # Stundentafeln, aus denen sich die einer Schulform zusammensetzt (die erste gewinnt je Jahrgang)
-STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H'), 'HI': ('G', 'GE')}
+STUNDENTAFEL_AUS = {'SG': ('GY',), 'KS': ('G', 'H'), 'HI': ('G', 'GE'), 'PS': ('G', 'GE'), 'V': ('G', 'H')}
 # Jahrgänge ohne eigene Stundentafel: (Schulform) -> {Jahrgang: Vorbild}
 JAHRGANG_WIE = {'HI': {'11': '10', '12': '10'}}
 
